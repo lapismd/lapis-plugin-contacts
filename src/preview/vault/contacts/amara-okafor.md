@@ -2,8 +2,17 @@
 name: Amara Okafor
 role: Design director
 organisation: Fieldwork Studio
-email: amara.okafor@example.org
-phone: "+44 1632 960010"
+emails:
+  - label: Work
+    value: amara.okafor@example.org
+  - label: Personal
+    value: amara@example.net
+phones:
+  - label: Mobile
+    value: "+44 1632 960010"
+urls:
+  - label: Portfolio
+    value: https://example.org/amara
 groups: [Work]
 favourite: true
 interactions:

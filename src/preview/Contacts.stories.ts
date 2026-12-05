@@ -56,6 +56,17 @@ export const Profile: Story = {
       /Send the revised research outline/,
     );
     const reader = notes.closest(".mira-markdown-preview")!;
+    const notesSection = reader.closest("section")!;
+    const heading = within(notesSection).getByRole("heading", {
+      name: "Notes",
+    });
+    const content = notes.getBoundingClientRect();
+    const surface = reader.getBoundingClientRect();
+    await expect(
+      Math.abs(content.left - heading.getBoundingClientRect().left),
+    ).toBeLessThan(1);
+    await expect(Math.abs(content.right - surface.right)).toBeLessThan(1);
+    await expect(Math.abs(surface.bottom - content.bottom)).toBeLessThan(1);
     await expect({
       scrollbarAtEdge:
         column.getBoundingClientRect().right -
@@ -69,6 +80,23 @@ export const DirectoryNavigation: Story = {
   play: async ({ canvasElement }) => {
     const c = within(canvasElement);
     const search = c.getByRole("textbox", { name: "Search contacts" });
+    await expect(
+      c.queryByRole("button", { name: "Clear contact search" }),
+    ).toBeNull();
+    await userEvent.click(c.getByRole("button", { name: /^I owe a reply/ }));
+    await userEvent.type(search, "Amara");
+    await expect(getComputedStyle(search).outlineStyle).toBe("none");
+    await userEvent.click(
+      c.getByRole("button", { name: "Clear contact search" }),
+    );
+    await expect(search).toHaveValue("");
+    await expect(search).toHaveFocus();
+    await expect(
+      c.getByRole("heading", { name: "I owe a reply" }),
+    ).toBeVisible();
+    await expect(
+      c.queryByRole("button", { name: "Clear contact search" }),
+    ).toBeNull();
     await userEvent.type(search, "unmatched");
     await expect(
       c.getByRole("heading", { name: "No matching contacts" }),
@@ -87,25 +115,32 @@ export const DirectoryNavigation: Story = {
     ).toBeVisible();
   },
 };
+function inlineForm(canvas: HTMLElement, name: string) {
+  const profile = canvas.querySelector<HTMLElement>(
+    '[data-column-id="profile"]',
+  )!;
+  const body = within(profile).getByRole("form", { name });
+  return within(body);
+}
 export const DailyWorkflow: Story = {
   args: { initialPath },
   play: async ({ canvasElement }) => {
     const c = within(canvasElement);
     await userEvent.click(c.getByRole("button", { name: "Log contact" }));
-    let dialog = within(c.getByRole("dialog"));
+    let form = inlineForm(canvasElement, "Log contact");
     await userEvent.type(
-      dialog.getByLabelText("Note"),
+      form.getByLabelText("Note"),
       "Reviewed the draft together",
     );
-    await userEvent.click(dialog.getByRole("button", { name: "Save" }));
+    await userEvent.click(form.getByRole("button", { name: "Save" }));
     await expect(c.getByText("Reviewed the draft together")).toBeVisible();
     await userEvent.click(
       c.getAllByRole("button", { name: "Add follow-up" })[0],
     );
-    dialog = within(c.getByRole("dialog"));
-    await userEvent.type(dialog.getByLabelText("Topic"), "Send handover");
-    await expect(dialog.getByLabelText("Due date")).toHaveValue("2026-12-12");
-    await userEvent.click(dialog.getByRole("button", { name: "Save" }));
+    form = inlineForm(canvasElement, "Add follow-up");
+    await userEvent.type(form.getByLabelText("Topic"), "Send handover");
+    await expect(form.getByLabelText("Due date")).toHaveValue("2026-12-12");
+    await userEvent.click(form.getByRole("button", { name: "Save" }));
     await userEvent.click(
       c.getByRole("button", { name: "Resolve Send handover" }),
     );
@@ -117,11 +152,11 @@ export const NewDirectory: Story = {
   play: async ({ canvasElement }) => {
     const c = within(canvasElement);
     await userEvent.click(c.getByRole("button", { name: "Settings" }));
-    let dialog = within(c.getByRole("dialog"));
-    const folder = dialog.getByLabelText("Contacts folder");
+    let form = inlineForm(canvasElement, "Contacts settings");
+    const folder = form.getByLabelText("Contacts folder");
     await userEvent.clear(folder);
     await userEvent.type(folder, "/people");
-    await userEvent.click(dialog.getByRole("button", { name: "Save" }));
+    await userEvent.click(form.getByRole("button", { name: "Save" }));
     await expect(
       c.getByRole("heading", { name: "No contacts here" }),
     ).toBeVisible();
@@ -137,19 +172,19 @@ export const NewDirectory: Story = {
     )!;
     const create = within(toolbar).getByRole("button", { name: "New contact" });
     await userEvent.click(create);
-    dialog = within(c.getByRole("dialog"));
+    form = inlineForm(canvasElement, "New contact");
     await userEvent.type(
-      dialog.getByLabelText("Name", { exact: true }),
+      form.getByLabelText("Name", { exact: true }),
       "Nia Gray",
     );
-    await userEvent.click(dialog.getByRole("button", { name: "Save" }));
+    await userEvent.click(form.getByRole("button", { name: "Save" }));
     await expect(c.getByRole("heading", { name: "Nia Gray" })).toBeVisible();
     await userEvent.click(
       c.getByRole("button", { name: "Edit contact details", exact: true }),
     );
-    dialog = within(c.getByRole("dialog"));
-    await userEvent.type(dialog.getByLabelText("Organisation"), "Atlas");
-    await userEvent.click(dialog.getByRole("button", { name: "Save" }));
+    form = inlineForm(canvasElement, "Edit contact");
+    await userEvent.type(form.getByLabelText("Organisation"), "Atlas");
+    await userEvent.click(form.getByRole("button", { name: "Save" }));
     await expect(c.getByText("Atlas", { selector: "dd" })).toBeVisible();
     await userEvent.click(
       c.getByRole("button", { name: "Favourite", exact: true }),
@@ -295,10 +330,14 @@ export const ContactAuthoring: Story = {
     await userEvent.click(
       c.getByRole("button", { name: "Edit contact details", exact: true }),
     );
-    const d = within(c.getByRole("dialog"));
+    const d = inlineForm(canvasElement, "Edit contact");
     const groups = d.getByRole("combobox", { name: "Groups" });
     await userEvent.type(groups, "Fri");
-    await userEvent.click(await d.findByRole("option", { name: "Friends" }));
+    await userEvent.click(
+      await within(canvasElement.ownerDocument.body).findByRole("option", {
+        name: "Friends",
+      }),
+    );
     await userEvent.type(groups, "Book club{Enter}");
     const notes = await d.findByRole("textbox", { name: "Markdown notes" });
     pasteDocument(notes, "**Review notes**");
@@ -326,6 +365,22 @@ export const ContactAuthoring: Story = {
     ).toBeVisible();
   },
 };
+export const FollowUp: Story = {
+  args: { initialPath },
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement);
+    const activity = within(
+      c.getByRole("complementary", { name: "Activity sidebar" }),
+    );
+    await userEvent.click(
+      activity.getByRole("button", { name: "Add follow-up" }),
+    );
+    const form = inlineForm(canvasElement, "Add follow-up");
+    await expect(form.getByRole("textbox", { name: "Topic" })).toHaveFocus();
+    await expect(c.queryByRole("dialog")).toBeNull();
+  },
+};
+
 export const DirectoryScrollbar: Story = {
   play: async ({ canvasElement }) => {
     const directory = canvasElement.querySelector(
@@ -348,23 +403,62 @@ export const EditContact: Story = {
     await userEvent.click(
       c.getByRole("button", { name: "Edit contact details", exact: true }),
     );
-    const d = within(c.getByRole("dialog"));
+    const d = inlineForm(canvasElement, "Edit contact");
     await waitFor(() =>
       expect(d.getByRole("combobox", { name: "Groups" })).toBeVisible(),
     );
     const nameField = d.getByRole("textbox", { name: "Name", exact: true });
-    const groupsLabel = d.getByText("Groups", { selector: "label" });
+    const groupsLabel = d.getByText("Groups", { selector: "span" });
     await expect(
       Math.abs(
         groupsLabel.getBoundingClientRect().left -
-          nameField.getBoundingClientRect().left,
+          d.getByText("Name", { selector: "span" }).getBoundingClientRect()
+            .left,
       ),
     ).toBeLessThan(1);
     const groupBox = canvasElement
-      .querySelector(".groups-control")!
+      .querySelector(
+        '[data-ui-part="form-field"][aria-labelledby] .chip-autocomplete',
+      )!
       .getBoundingClientRect();
     await expect(groupBox.left).toBe(nameField.getBoundingClientRect().left);
     await expect(groupBox.right).toBe(nameField.getBoundingClientRect().right);
+    const method = within(d.getByRole("group", { name: "Email 2" }));
+    const fields = [
+      method.getByRole("textbox", { name: "Email" }),
+      method.getByRole("textbox", { name: "Label" }),
+    ];
+    const entry = fields[0].closest('[data-ui-component="entry-actions"]')!;
+    const colorSample = new OffscreenCanvas(1, 1).getContext("2d")!;
+    const alpha = (color: string) => {
+      colorSample.clearRect(0, 0, 1, 1);
+      colorSample.fillStyle = color;
+      colorSample.fillRect(0, 0, 1, 1);
+      return colorSample.getImageData(0, 0, 1, 1).data[3];
+    };
+    const positions = fields.map((field) =>
+      field.getBoundingClientRect().toJSON(),
+    );
+    for (const field of fields) {
+      await userEvent.click(field);
+      const control = field.parentElement!;
+      const highlight = getComputedStyle(control, "::before");
+      await expect(highlight.content).not.toBe("none");
+      await expect(alpha(highlight.backgroundColor)).toBeGreaterThan(0);
+      await Promise.all(
+        entry.getAnimations().map((animation) => animation.finished),
+      );
+      await expect(alpha(getComputedStyle(entry).backgroundColor)).toBe(0);
+      await expect(parseFloat(highlight.left)).toBeLessThan(0);
+      await expect(parseFloat(highlight.right)).toBeLessThan(0);
+      const other = fields.find((input) => input !== field)!;
+      await expect(
+        getComputedStyle(other.parentElement!, "::before").content,
+      ).toBe("none");
+      await expect(
+        fields.map((input) => input.getBoundingClientRect().toJSON()),
+      ).toEqual(positions);
+    }
     const composer = d.getByRole("group", { name: "Notes composer" });
     const body = composer.querySelector(
       '[data-ui-component="ai-chat-composer"] > [data-ui-part="body"]',
@@ -375,9 +469,12 @@ export const EditContact: Story = {
     await expect(
       parseFloat(getComputedStyle(body).borderRadius),
     ).toBeGreaterThan(0);
+    const notes = await d.findByRole("textbox", { name: "Markdown notes" });
+    await userEvent.click(notes);
+    await expect(getComputedStyle(notes).outlineStyle).toBe("none");
     await expect(
-      await d.findByRole("textbox", { name: "Markdown notes" }),
-    ).toBeVisible();
+      d.getByRole("button", { name: "Add contact detail" }),
+    ).toHaveAttribute("data-ui-component", "add-section-chooser");
   },
 };
 export const RawMarkdown: Story = {
@@ -398,7 +495,9 @@ export const RawMarkdown: Story = {
       await expect(button).toHaveAttribute("title", label);
     }
     const toggle = header.getByRole("button", { name: "Edit Markdown" });
-    await expect(toggle.querySelector("svg.lucide-pencil")).toBeInTheDocument();
+    await expect(
+      toggle.querySelector("svg.lucide-code-xml"),
+    ).toBeInTheDocument();
     await userEvent.click(toggle);
     const preview = header.getByRole("button", { name: "Preview contact" });
     await expect(
@@ -412,10 +511,108 @@ export const RawMarkdown: Story = {
     await userEvent.click(
       header.getByRole("button", { name: "Edit Markdown" }),
     );
+    const raw = () =>
+      within(c.getByRole("region", { name: "Raw contact Markdown" }));
+    const editor = await raw().findByRole("textbox");
+    pasteDocument(editor, "---\nname: Unsaved preview\n---\nDraft notes");
+    await userEvent.click(c.getByRole("button", { name: "New contact" }));
+    await userEvent.click(
+      inlineForm(canvasElement, "New contact").getByRole("button", {
+        name: "Cancel",
+      }),
+    );
+    await expect(await raw().findByRole("textbox")).toHaveTextContent(
+      "Draft notes",
+    );
+    await userEvent.click(
+      c.getByRole("button", { name: "Discard Markdown changes" }),
+    );
+    await userEvent.click(c.getByRole("button", { name: "Edit Markdown" }));
+    await expect(await raw().findByRole("textbox")).toHaveTextContent(
+      "Amara Okafor",
+    );
+  },
+};
+
+export const ContactMethods: Story = {
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement);
+    await userEvent.click(c.getByRole("button", { name: "New contact" }));
+    await expect(c.queryByRole("dialog")).toBeNull();
+    const form = inlineForm(canvasElement, "New contact");
+    const name = form.getByRole("textbox", { name: "Name" });
+    await expect(name).toHaveFocus();
+    await userEvent.type(name, "Ari Lane");
+    const entries = [
+      ["Email", "Work", "ari@example.org", "mailto:ari@example.org"],
+      ["Email", "Home", "ari@example.net", "mailto:ari@example.net"],
+      ["Phone", "Mobile", "+44 1632 960011", "tel:+441632960011"],
+      ["Phone", "Office", "+44 1632 960012", "tel:+441632960012"],
+      [
+        "URL",
+        "Portfolio",
+        "https://example.org/ari",
+        "https://example.org/ari",
+      ],
+      ["URL", "Studio", "https://example.net/ari", "https://example.net/ari"],
+    ];
+    for (const [type, label, value] of entries) {
+      await userEvent.click(
+        form.getByRole("button", { name: "Add contact detail" }),
+      );
+      await userEvent.type(
+        form.getByRole("textbox", { name: "Detail label (optional)" }),
+        label,
+      );
+      await userEvent.click(
+        form.getByRole("button", { name: type, exact: true }),
+      );
+      const input = form
+        .getAllByRole("textbox", { name: type, exact: true })
+        .at(-1)!;
+      await expect(input).toHaveFocus();
+      await userEvent.type(input, value);
+    }
+    await userEvent.click(form.getByRole("button", { name: "Save" }));
+    const details = c
+      .getByRole("heading", { name: "Contact details" })
+      .closest("section")!;
+    for (const [, label, value, href] of entries) {
+      const term = within(details).getByText(label, { selector: "dt" });
+      await expect(
+        within(term.parentElement!).getByRole("link", { name: value }),
+      ).toHaveAttribute("href", href);
+    }
+    const edit = async () => {
+      await userEvent.click(
+        c.getByRole("button", { name: "Edit contact details" }),
+      );
+      return inlineForm(canvasElement, "Edit contact");
+    };
+    let draft = await edit();
+    await userEvent.click(
+      draft.getByRole("button", { name: "Remove Phone 1" }),
+    );
+    await userEvent.click(draft.getByRole("button", { name: "Cancel" }));
     await expect(
-      await within(
-        c.getByRole("region", { name: "Raw contact Markdown" }),
-      ).findByRole("textbox"),
+      c.getByRole("link", { name: "+44 1632 960011" }),
     ).toBeVisible();
+    draft = await edit();
+    await userEvent.click(
+      draft.getByRole("button", { name: "Remove Phone 1" }),
+    );
+    const personal = within(draft.getByRole("group", { name: "Email 2" }));
+    await userEvent.clear(personal.getByRole("textbox", { name: "Label" }));
+    await userEvent.type(
+      personal.getByRole("textbox", { name: "Label" }),
+      "Personal",
+    );
+    await userEvent.click(personal.getByRole("button", { name: "Move up" }));
+    await userEvent.click(draft.getByRole("button", { name: "Save" }));
+    await expect(c.queryByRole("link", { name: "+44 1632 960011" })).toBeNull();
+    await expect(c.getByText("Personal", { selector: "dt" })).toBeVisible();
+    await expect(c.getAllByRole("link")[0]).toHaveTextContent(
+      "ari@example.net",
+    );
   },
 };

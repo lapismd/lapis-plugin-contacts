@@ -4,7 +4,7 @@
   import { Button } from "@lapismd/design-core/shadcn/button";
   import {
     BookOpen,
-    Pencil,
+    CodeXml,
     Star,
     Undo2,
     UserRoundPen,
@@ -17,6 +17,7 @@
 
   let {
     contact,
+    editing,
     store,
     onchange,
     onedit,
@@ -24,6 +25,7 @@
     onclose,
   }: {
     contact: Contact;
+    editing: boolean;
     store: ContactsStore;
     onchange: () => void;
     onedit: () => void;
@@ -63,98 +65,100 @@
   }
 </script>
 
-<ColumnCanvas.Header>
-  <ColumnCanvas.Title title={contact.name} />
-  <ColumnCanvas.HeaderActions>
-    {#if !draft}
+{#if !editing}
+  <ColumnCanvas.Header>
+    <ColumnCanvas.Title title={contact.name} />
+    <ColumnCanvas.HeaderActions>
+      {#if !draft}
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label="Favourite"
+          title="Favourite"
+          aria-pressed={contact.favourite}
+          onclick={() => {
+            store.save({ ...contact, favourite: !contact.favourite }, contact);
+            onchange();
+          }}
+          ><Star
+            aria-hidden="true"
+            fill={contact.favourite ? "currentColor" : "none"}
+          /></Button
+        >
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label="Edit contact details"
+          title="Edit contact details"
+          onclick={onedit}
+        >
+          <UserRoundPen aria-hidden="true" />
+        </Button>
+      {:else if dirty}
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label="Discard Markdown changes"
+          title="Discard Markdown changes"
+          onclick={async () => {
+            draft = null;
+            await tick();
+            modeButton?.focus();
+          }}
+        >
+          <Undo2 aria-hidden="true" />
+        </Button>
+      {/if}
       <Button
         variant="ghost"
         size="icon-sm"
-        aria-label="Favourite"
-        title="Favourite"
-        aria-pressed={contact.favourite}
-        onclick={() => {
-          store.save({ ...contact, favourite: !contact.favourite }, contact);
-          onchange();
-        }}
-        ><Star
-          aria-hidden="true"
-          fill={contact.favourite ? "currentColor" : "none"}
-        /></Button
+        bind:ref={modeButton}
+        aria-label={modeLabel}
+        title={modeLabel}
+        onclick={toggleMarkdown}
       >
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        aria-label="Edit contact details"
-        title="Edit contact details"
-        onclick={onedit}
-      >
-        <UserRoundPen aria-hidden="true" />
+        {#if draft}<BookOpen aria-hidden="true" />{:else}<CodeXml
+            aria-hidden="true"
+          />{/if}
       </Button>
-    {:else if dirty}
       <Button
         variant="ghost"
         size="icon-sm"
-        aria-label="Discard Markdown changes"
-        title="Discard Markdown changes"
-        onclick={async () => {
-          draft = null;
-          await tick();
-          modeButton?.focus();
-        }}
+        aria-label="Close profile"
+        title="Close profile"
+        onclick={onclose}
       >
-        <Undo2 aria-hidden="true" />
+        <X aria-hidden="true" />
       </Button>
-    {/if}
-    <Button
-      variant="ghost"
-      size="icon-sm"
-      bind:ref={modeButton}
-      aria-label={modeLabel}
-      title={modeLabel}
-      onclick={toggleMarkdown}
-    >
-      {#if draft}<BookOpen aria-hidden="true" />{:else}<Pencil
-          aria-hidden="true"
-        />{/if}
-    </Button>
-    <Button
-      variant="ghost"
-      size="icon-sm"
-      aria-label="Close profile"
-      title="Close profile"
-      onclick={onclose}
-    >
-      <X aria-hidden="true" />
-    </Button>
-  </ColumnCanvas.HeaderActions>
-</ColumnCanvas.Header>
-<ColumnCanvas.Body>
-  <div class="profile-content">
-    {#if draft}
-      <section class="raw-contact" aria-label="Raw contact Markdown">
-        <h2>{contact.path}</h2>
-        {#if draft.error}<p role="alert">{draft.error}</p>{/if}
-        <Mira
-          bind:value={draft.value}
-          mode="source"
-          theme="mira contacts"
-          toolbar={false}
-          sourcePath={contact.path}
-          htmlPolicy="safe"
-          lineWrapping
+    </ColumnCanvas.HeaderActions>
+  </ColumnCanvas.Header>
+  <ColumnCanvas.Body>
+    <div class="profile-content">
+      {#if draft}
+        <section class="raw-contact" aria-label="Raw contact Markdown">
+          <h2>{contact.path}</h2>
+          {#if draft.error}<p role="alert">{draft.error}</p>{/if}
+          <Mira
+            bind:value={draft.value}
+            mode="source"
+            theme="mira contacts"
+            toolbar={false}
+            sourcePath={contact.path}
+            htmlPolicy="safe"
+            lineWrapping
+          />
+        </section>
+      {:else}
+        <Profile
+          {contact}
+          today={store.today}
+          follow={onfollow}
+          resolve={(id) => {
+            store.resolve(contact, id);
+            onchange();
+          }}
         />
-      </section>
-    {:else}
-      <Profile
-        {contact}
-        today={store.today}
-        follow={onfollow}
-        resolve={(id) => {
-          store.resolve(contact, id);
-          onchange();
-        }}
-      />
-    {/if}
-  </div>
-</ColumnCanvas.Body>
+      {/if}
+    </div>
+  </ColumnCanvas.Body>
+{/if}

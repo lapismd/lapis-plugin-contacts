@@ -17,6 +17,7 @@
 
 - Switching away from the default `/contacts` folder leaves existing files in place.
 - YAML frontmatter holds profile fields, interactions and follow-ups above the freeform Markdown body.
+- Legacy scalar email and phone fields migrate to ordered lists when a user edits the corresponding contact methods.
 - The latest dated interaction determines last contact, including when users enter older interactions later.
 
 ## LPC-REQ-003 — Independent follow-ups
@@ -37,7 +38,7 @@
 ### Acceptance details
 
 - The group field aligns with the other form fields and supports both existing and new names.
-- The notes composer provides a rounded, theme-coloured editing surface and saves the body as Markdown.
+- The notes composer provides a rounded, theme-coloured editing surface without an inner focus ring and saves the body as Markdown.
 - Saving valid raw Markdown refreshes the same contact at its original path.
 - Invalid or stale drafts leave the stored file intact.
 
@@ -71,7 +72,7 @@
 
 - The column title follows the selected contact’s name, with the profile name and subtitle beside the avatar and group tags below.
 - The header provides labelled icons for favourite, contact details, Markdown mode and closing the profile.
-- The pencil opens Markdown source and the open book returns to the profile after saving valid edits.
+- The source-code icon opens Markdown source and the open book returns to the profile after saving valid edits.
 - Discarding a draft returns to the profile without changing the stored file.
 
 ## LPC-REQ-008 — Directory and profile presentation
@@ -82,5 +83,35 @@
 
 - The page toolbar offers New contact while the directory column header displays the active list name and people count.
 - Email and telephone links retain the surrounding text style at rest and on hover.
-- Read-only Markdown notes render against the profile background.
+- Read-only Markdown notes use the full profile content width and its background, with zero bottom padding.
 - Activity follow-up rows have rounded hover highlights with a gap on each side of the separator.
+
+## LPC-REQ-009 — Inline forms and optional contact details
+
+**Requirement.** Contacts MUST support inline authoring with Design Core’s CV form controls.
+
+### Acceptance details
+
+- Create, edit, log, follow-up and settings forms occupy the detail column until the user saves, cancels or navigates away.
+- The CV form’s field rows and type chooser support adding, editing, reordering and removing labelled email addresses, phone numbers and HTTP(S) websites.
+- Saving writes ordered `emails`, `phones` and `urls` lists for the populated methods.
+- Cancel restores the previous view and its stored values.
+
+## LPC-REQ-010 — Directory search control
+
+**Requirement.** Directory search MUST support clearing the query in place.
+
+### Acceptance details
+
+- Focusing the search input leaves its interior free of a focus ring.
+- A trailing clear button appears only while the query contains text.
+- Clearing returns focus to the input and restores the active filter’s results.
+
+## LPC-REQ-011 — Contact input focus
+
+**Requirement.** The contact detail editor MUST highlight the individual focused input.
+
+### Acceptance details
+
+- Focus on an email, phone, URL or label leaves neighbouring fields unhighlighted.
+- The highlight extends beyond the input on both inline edges without shifting the text or field layout.

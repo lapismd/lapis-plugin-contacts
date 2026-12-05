@@ -9,6 +9,7 @@
     ArrowUpRight,
     ArrowDownLeft,
     Search,
+    X,
     Plus,
     Settings,
     Clock3,
@@ -23,7 +24,7 @@
   import ProfileColumn from "./ProfileColumn.svelte";
   import NavigationButton from "./NavigationButton.svelte";
   import GroupPicker from "./GroupPicker.svelte";
-  import ContactForm from "./ContactForm.svelte";
+  import ContactForm, { formTitles, type FormKind } from "./ContactForm.svelte";
   import {
     matches,
     pending,
@@ -75,15 +76,22 @@
   let recent = $state<string[]>(
     untrack(() => (initialPath ? [initialPath] : [])),
   );
-  let form = $state<"create" | "edit" | "log" | "follow" | "settings" | null>(
-    null,
-  );
+  let form = $state<FormKind | null>(null);
   let root: HTMLElement;
+  let searchInput = $state<HTMLInputElement>();
+  let opener: HTMLElement | null = null;
+  function clearSearch() {
+    search = "";
+    searchInput?.focus();
+  }
   const contacts = $derived.by(() => {
     void revision;
     return store.list();
   });
   const current = $derived(contacts.find((c) => c.path === selectedPath));
+  const activityContact = $derived(
+    form === "create" || form === "settings" ? undefined : current,
+  );
   const groups = $derived(
     [...new Set(contacts.flatMap((c) => c.groups))].sort(),
   );
@@ -108,7 +116,37 @@
   function mainStage() {
     if (shell.mobile.resolvedMode === "mobile") shell.mobile.showMain(false);
   }
+  function openForm(kind: FormKind) {
+    if (form === kind) {
+      root.querySelector<HTMLElement>(".contact-form input")?.focus();
+      mainStage();
+      return;
+    }
+    opener =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
+    form = kind;
+    if (!selectedPath) canvas.select(0, kind);
+    mainStage();
+  }
+  function dismissForm() {
+    form = null;
+    if (!selectedPath) canvas.clear();
+    void tick().then(() => {
+      const target =
+        opener?.isConnected &&
+        opener.checkVisibility() &&
+        (shell.mobile.resolvedMode !== "mobile" ||
+          !opener.closest("[data-ui-part=sidebar]"))
+          ? opener
+          : (root.querySelector<HTMLElement>('[aria-label="Close profile"]') ??
+            root.querySelector<HTMLElement>(".new-contact"));
+      target?.focus({ preventScroll: true });
+    });
+  }
   function select(path: string, focus = true) {
+    form = null;
     selectedPath = path;
     if (!canvas.isSelected(0, path)) canvas.select(0, path);
     mainStage();
@@ -121,6 +159,7 @@
       );
   }
   function closeProfile(focus = true) {
+    form = null;
     const previous = selectedPath;
     selectedPath = "";
     canvas.clear();
@@ -140,7 +179,6 @@
   }
   function saved(path?: string) {
     const action = form;
-    form = null;
     revision++;
     if (
       action === "settings" &&
@@ -155,6 +193,8 @@
         search = "";
       }
       select(path);
+    } else {
+      dismissForm();
     }
   }
 </script>
@@ -197,16 +237,26 @@
             }}
           />
         {:else}
-          <label class="finder"
-            ><Search /><input
+          <div class="finder">
+            <Search aria-hidden="true" />
+            <input
               aria-label="Search contacts"
               placeholder="Search contacts…"
+              bind:this={searchInput}
               bind:value={search}
               oninput={() => {
-                if (selectedPath) closeProfile(false);
+                if (selectedPath || form) closeProfile(false);
               }}
-            /></label
-          >
+            />
+            {#if search}
+              <button
+                type="button"
+                class="clear-search"
+                aria-label="Clear contact search"
+                onclick={clearSearch}><X aria-hidden="true" /></button
+              >
+            {/if}
+          </div>
         {/if}
         <nav aria-label="Directory filters">
           {#if !navCompact}<p class="section-label">Directory</p>{/if}
@@ -246,7 +296,7 @@
           compact={navCompact}
           label="Settings"
           icon={Settings}
-          onclick={() => (form = "settings")}
+          onclick={() => openForm("settings")}
         />
       </AppShell.Sidebar.Footer>
     </AppShell.Sidebar>
@@ -255,8 +305,9 @@
         ><AppShell.Sidebar.Toggle side="left" sidebarName="navigation" /><span
           class="crumb">Contacts <ChevronRight /> <strong>{title}</strong></span
         ><span class="spacer"></span>
-        <button class="action primary" onclick={() => (form = "create")}
-          ><Plus /> New contact</button
+        <button
+          class="action primary new-contact"
+          onclick={() => openForm("create")}><Plus /> New contact</button
         >
         {#if shell.mobile.resolvedMode === "mobile" || shell.isPanelConstrained(shell.getPanelId(shell.right))}
           <AppShell.Sidebar.Toggle side="right" sidebarName="activity" />
@@ -340,26 +391,46 @@
                         ? "Try another name, organisation, or group."
                         : "Contacts in this view will appear here."}
                     </p>
-                    {#if search}<button
-                        class="action"
-                        onclick={() => (search = "")}>Clear search</button
+                    {#if search}<button class="action" onclick={clearSearch}
+                        >Clear search</button
                       >{/if}
                   </div>{/each}
               </div></ColumnCanvas.Body
             >
           </ColumnCanvas.Column>
-          {#if current}
-            <ColumnCanvas.Column id="profile" columnTitle={current.name}>
-              {#key current.path}
-                <ProfileColumn
-                  contact={current}
-                  {store}
-                  onchange={() => revision++}
-                  onedit={() => (form = "edit")}
-                  onfollow={() => (form = "follow")}
-                  onclose={() => closeProfile()}
-                />
-              {/key}
+          {#if form || current}
+            <ColumnCanvas.Column
+              id="profile"
+              columnTitle={form === "create" || form === "settings"
+                ? formTitles[form]
+                : current?.name}
+            >
+              {#if form}
+                {#key form}
+                  <ContactForm
+                    kind={form}
+                    {store}
+                    contact={form === "create" || form === "settings"
+                      ? undefined
+                      : current}
+                    ondone={saved}
+                    oncancel={dismissForm}
+                  />
+                {/key}
+              {/if}
+              {#if current}
+                {#key current.path}
+                  <ProfileColumn
+                    editing={!!form}
+                    contact={current}
+                    {store}
+                    onchange={() => revision++}
+                    onedit={() => openForm("edit")}
+                    onfollow={() => openForm("follow")}
+                    onclose={() => closeProfile()}
+                  />
+                {/key}
+              {/if}
             </ColumnCanvas.Column>
           {/if}
         </ColumnCanvas.Root>
@@ -373,14 +444,15 @@
       resizeLabel="Resize activity"
     >
       <AppShell.Sidebar.Header class="rail-header"
-        ><History /><strong>{current ? "Recent activity" : "Follow-ups"}</strong
+        ><History /><strong
+          >{activityContact ? "Recent activity" : "Follow-ups"}</strong
         ></AppShell.Sidebar.Header
       >
       <AppShell.Sidebar.Body class="activity">
-        {#if current}
-          <p class="section-label">{current.name}</p>
+        {#if activityContact}
+          <p class="section-label">{activityContact.name}</p>
           <ol class="timeline">
-            {#each timeline(current) as entry}<li>
+            {#each timeline(activityContact) as entry}<li>
                 <span class="event-icon"><MessageSquare /></span>
                 <div>
                   <strong>{entry.channel}</strong><small>{entry.date}</small
@@ -390,11 +462,11 @@
           </ol>
           <section class="quick">
             <h3>Quick actions</h3>
-            <button onclick={() => (form = "log")}
+            <button onclick={() => openForm("log")}
               ><MessageSquare /> Log contact <ChevronRight /></button
-            ><button onclick={() => (form = "follow")}
+            ><button onclick={() => openForm("follow")}
               ><CalendarClock /> Add follow-up <ChevronRight /></button
-            ><button onclick={() => (form = "edit")}
+            ><button onclick={() => openForm("edit")}
               ><FileText /> Edit contact <ChevronRight /></button
             >
           </section>
@@ -425,11 +497,4 @@
       </AppShell.Sidebar.Body>
     </AppShell.Sidebar>
   </AppShell.Root>
-  {#if form}<ContactForm
-      kind={form}
-      {store}
-      contact={form === "create" ? undefined : current}
-      ondone={saved}
-      oncancel={() => (form = null)}
-    />{/if}
 </div>
