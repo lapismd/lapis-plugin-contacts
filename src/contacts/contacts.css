@@ -81,6 +81,20 @@
 .brand {
   height: 2rem;
   width: 2rem;
+  background: none;
+}
+.brand img {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+}
+/* Show the logo for the active theme; the host sets .dark on an ancestor. */
+.brand-logo-dark,
+.dark .brand-logo-light {
+  display: none;
+}
+.dark .brand-logo-dark {
+  display: block;
 }
 .rail-body {
   padding: 0.65rem 0.55rem;
@@ -169,6 +183,11 @@
   font-size: 0.65rem;
   padding-inline: 0.25rem;
 }
+/* A 2px gap keeps the selected row apart from a hovered neighbour. */
+.contacts .nav-item + .nav-item,
+.contacts .recent-person + .recent-person {
+  margin-top: 2px;
+}
 .contacts .nav-item:hover,
 .contacts .recent-person:hover,
 .contacts .queue-item:hover {
@@ -180,10 +199,6 @@
 }
 .nav-item[aria-pressed="true"] svg {
   color: currentColor;
-}
-.rail-footer {
-  padding: 0.45rem;
-  border-block-start: 1px solid var(--line);
 }
 .contacts .contacts-toolbar {
   min-height: var(--ui-shell-toolbar-height);
@@ -220,6 +235,7 @@
 }
 .contacts-canvas {
   --ui-column-canvas-background: var(--sidebar);
+  --ui-column-canvas-column-background: var(--background);
   --ui-column-canvas-padding: 0.5rem;
   --ui-column-canvas-gap: 0.75rem;
   --ui-column-canvas-scrollbar-gap: 0px;
@@ -235,6 +251,8 @@
 }
 .contacts-canvas [data-ui-part="column-header"] {
   font-weight: 750;
+  /* Column bodies use the page background; headers keep the card tint. */
+  background: var(--card);
 }
 .contacts-canvas [data-ui-part="column-header-actions"] {
   margin-inline-start: auto;
@@ -302,15 +320,52 @@
   padding: 0.45rem 0.65rem 0.18rem;
   border-bottom: 1px solid var(--line);
 }
-.contacts .person-row {
-  width: 100%;
-  display: flex;
+/* Row line: avatar | name and details | groups | favourite | arrow. The line
+   and its row button share one column template, so the chips laid over the
+   button line up with its empty groups slot. */
+.person-line {
+  /* Fixed outer tracks: the line has no avatar, so `auto` would not match. */
+  --person-columns: 2.15rem minmax(0, 1.4fr) minmax(0, 1fr) 0.9rem 1rem;
+  display: grid;
+  grid-template-columns: var(--person-columns);
   align-items: center;
-  gap: 0.65rem;
+  column-gap: 0.65rem;
+  padding: 0.55rem 0.6rem;
+  /* The canvas's own item inset and spacing, moved from the row button. */
+  margin: var(--ui-column-canvas-item-gap, 0.25rem) 0.25rem 0;
+}
+.person-line:last-child {
+  margin-block-end: var(--ui-column-canvas-item-gap, 0.25rem);
+}
+.contacts .person-line > [data-ui-part="column-item"].person-row {
+  grid-row: 1;
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: var(--person-columns);
+  align-items: center;
+  column-gap: 0.65rem;
+  width: auto;
+  margin: -0.55rem -0.6rem;
   text-align: left;
   padding: 0.55rem 0.6rem;
   border-radius: 0.5rem;
   white-space: normal;
+}
+.person-line .person-groups {
+  grid-row: 1;
+  grid-column: 3;
+  z-index: 1;
+  justify-self: end;
+  max-width: 100%;
+  min-width: 0;
+}
+.person-line:hover .person-row:not([data-selected="true"]) {
+  background: var(--ui-column-canvas-item-hover, var(--muted));
+}
+.contacts .row-favourite {
+  width: 0.9rem;
+  height: 0.9rem;
+  color: var(--warning, #d97706);
 }
 .avatar {
   --ui-avatar-size: 2.15rem;
@@ -464,8 +519,243 @@ dl > div {
 .reply strong {
   font-size: 0.81rem;
 }
-.reply + .reply {
+.reply-swipe + .reply-swipe {
   border-top: 1px solid var(--line);
+}
+.reply {
+  justify-content: flex-start;
+}
+/* Follow-ups edit inline like task lines: the topic opens a text field and
+   a panel for direction and due date; every change saves immediately. */
+.reply-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+.reply-open {
+  align-items: flex-start;
+}
+.reply-open .resolve-check {
+  margin-top: 1rem;
+}
+.contacts .reply-title {
+  max-width: 100%;
+  border: 0;
+  border-radius: 0.3rem;
+  margin-inline: -0.25rem;
+  padding: 0 0.25rem;
+  color: inherit;
+  background: transparent;
+  text-align: left;
+}
+.contacts .reply-title:hover {
+  background: var(--muted);
+}
+.reply-title strong {
+  font-size: 0.81rem;
+}
+.contacts .reply-topic-input {
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid var(--ui-form-accent, var(--primary));
+  padding: 0.1rem 0;
+  color: var(--ink);
+  background: transparent;
+  font: inherit;
+  font-size: 0.81rem;
+  font-weight: 650;
+}
+.contacts .reply-topic-input:focus-visible {
+  outline: 0;
+}
+.reply-fields {
+  width: 100%;
+  margin-top: 0.4rem;
+  font-size: 0.78rem;
+}
+.reply-error {
+  margin-top: 0.3rem;
+  color: var(--warning-ink);
+  font-size: 0.75rem;
+}
+.contacts .reply-done {
+  align-self: flex-end;
+  margin-top: 0.3rem;
+}
+.replies-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.4rem;
+}
+.replies-header h3 {
+  margin-bottom: 0;
+}
+.contacts .replies-completed-toggle {
+  gap: 0.2rem;
+  width: auto;
+  min-width: 1.8rem;
+  border-color: transparent;
+  background: transparent;
+  color: var(--quiet);
+}
+.contacts .replies-completed-toggle[aria-pressed="true"] {
+  color: var(--accent-ink);
+  background: var(--tint);
+}
+.contacts .replies-completed-toggle span {
+  font-size: 0.7rem;
+}
+.replies-completed {
+  border-top: 1px solid var(--line);
+}
+.reply-completed .reply-title {
+  color: var(--quiet);
+  text-decoration: line-through;
+}
+/* Delete, as in lapis-plugin-tasks: a ⋮ trigger shows on hover or focus and
+   slides out a red trash action; a swipe does the same. */
+.reply-swipe {
+  /* Tasks plugin tokens: opaque content hides the action until revealed. */
+  --ui-swipe-item-background: transparent;
+  --ui-swipe-item-content-background: var(--background);
+  --ui-swipe-item-action-background: transparent;
+  --ui-swipe-item-border-color: transparent;
+  --ui-swipe-item-radius: 0.45rem;
+  --ui-swipe-item-action-min-width: 2.5rem;
+}
+.reply-swipe > [data-ui-part="actions"][data-side="end"] {
+  min-width: 2.5rem;
+  align-items: stretch;
+  overflow: hidden;
+  padding-block: 0.1rem;
+  border-radius: 0.45rem;
+}
+/* Paint the action only while revealed: painted at rest, it fringed red
+   through the row's rounded clipping. */
+.reply-swipe:is([data-state="open"], [data-active-side="end"])
+  > [data-ui-part="actions"][data-side="end"] {
+  background: var(--destructive, #dc2626);
+}
+.contacts .reply-swipe [data-ui-part="action"].reply-swipe-delete {
+  width: auto;
+  min-width: 2.5rem;
+  height: 100%;
+  flex: 1 1 auto;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--destructive-foreground, #fff);
+  box-shadow: none;
+}
+.reply-swipe-delete svg {
+  width: 1rem;
+  height: 1rem;
+}
+.contacts .reply-swipe-trigger {
+  display: grid;
+  flex: none;
+  width: 1.2rem;
+  height: 1.2rem;
+  min-width: 0;
+  min-height: 0;
+  align-self: center;
+  place-items: center;
+  margin-left: auto;
+  border: 0;
+  border-radius: 0.25rem;
+  padding: 0;
+  color: var(--quiet);
+  background: transparent;
+  box-shadow: none;
+  opacity: 0;
+  transition: opacity 140ms ease;
+}
+.contacts .reply-swipe-trigger svg {
+  width: 0.9rem;
+  height: 0.9rem;
+}
+.reply:hover .reply-swipe-trigger,
+.reply:focus-within .reply-swipe-trigger,
+.reply-swipe-trigger[aria-expanded="true"] {
+  opacity: 1;
+}
+/* Same checkbox as lapis-plugin-tasks (its `md` size): a rounded square that previews its
+   tick on hover and focus. Resolving removes the row, so it never shows a
+   checked state here. */
+.contacts .resolve-check {
+  --resolve-accent: var(--primary);
+  position: relative;
+  display: grid;
+  place-content: center;
+  flex: none;
+  width: 1.35rem;
+  height: 1.35rem;
+  border: 1.5px solid var(--line);
+  border-radius: 0.4rem;
+  padding: 0;
+  background: transparent;
+  transition: border-color 140ms ease;
+}
+.contacts .resolve-check::before,
+.contacts .resolve-check::after {
+  content: "";
+  grid-area: 1 / 1;
+  place-self: center;
+  pointer-events: none;
+  transition:
+    background 140ms ease,
+    border-color 140ms ease,
+    opacity 140ms ease;
+}
+.contacts .resolve-check::before {
+  width: 0.92rem;
+  height: 0.92rem;
+  border-radius: 0.24rem;
+}
+.contacts .resolve-check::after {
+  width: 0.3rem;
+  height: 0.54rem;
+  border: 2px solid transparent;
+  border-top-width: 0;
+  border-left-width: 0;
+  opacity: 0;
+  transform: translateY(-0.05rem) rotate(45deg);
+}
+.contacts .resolve-check:is(:hover, :focus-visible) {
+  border-color: color-mix(in srgb, var(--resolve-accent) 52%, var(--line));
+}
+.contacts .resolve-check:is(:hover, :focus-visible)::before {
+  background: color-mix(in srgb, var(--resolve-accent) 16%, transparent);
+}
+.contacts .resolve-check:is(:hover, :focus-visible)::after {
+  border-color: var(--resolve-accent);
+  opacity: 1;
+}
+/* Completed follow-ups: the tasks checkbox's checked state. */
+.contacts .resolve-check[aria-pressed="true"] {
+  border-color: var(--resolve-accent);
+}
+.contacts .resolve-check[aria-pressed="true"]::before {
+  background: var(--resolve-accent);
+}
+.contacts .resolve-check[aria-pressed="true"]::after {
+  border-color: var(--background);
+  opacity: 1;
+}
+.contacts .resolve-check:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--resolve-accent) 38%, transparent);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .contacts .resolve-check,
+  .contacts .resolve-check::before,
+  .contacts .resolve-check::after {
+    transition: none;
+  }
 }
 .profile dt {
   display: flex;
@@ -476,6 +766,10 @@ dl > div {
 .profile dd {
   overflow-wrap: anywhere;
   text-align: right;
+}
+.profile dd small {
+  display: block;
+  margin-top: 0.1rem;
 }
 .profile dd a:any-link {
   color: inherit;
@@ -615,10 +909,71 @@ dl > div {
 .contacts-canvas [data-ui-part="column-body"]:has(.contact-optional-sections) {
   background: var(--ui-form-panel-background);
 }
-.structured-name summary {
-  color: var(--ui-form-muted);
-  cursor: pointer;
-  font-size: 0.75rem;
+/* Avatar and name share the disclosure row; name parts nest beneath it. */
+.contact-name-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+}
+.contact-name-row input {
+  flex: 1;
+  min-width: 0;
+  font-size: inherit;
+  font-weight: inherit;
+}
+.contact-name-row input:is(:focus, :focus-visible) {
+  outline: 0;
+  box-shadow: none;
+}
+/* The inline avatar is small: reveal its edit badge only on hover or focus. */
+.contact-name-row .ui-avatar-picker__edit {
+  opacity: 0;
+  transition: opacity 140ms ease;
+}
+.contact-name-row .ui-avatar-picker__trigger:is(:hover, :focus-visible)
+  .ui-avatar-picker__edit {
+  opacity: 1;
+}
+.contact-name-row
+  .ui-avatar-picker__trigger:not(:hover, :focus-visible)
+  > [data-ui-component="avatar"] {
+  mask-image: none;
+}
+.contact-name .cv-form-section-header {
+  --ui-form-section-title-line-height: 2rem;
+}
+.contact-name .cv-form-section-title-row {
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+.contact-name-parts {
+  padding: 0.25rem 0 0.25rem 1.25rem;
+}
+/* Sections without entries start collapsed; mute their headings. */
+.contact-optional-sections > [data-empty] > .cv-form-section-header,
+.contact-optional-sections[data-empty-groups~="addresses"]
+  [data-group-id="addresses"]
+  > .cv-form-section-header,
+.contact-optional-sections[data-empty-groups~="organizations"]
+  [data-group-id="organizations"]
+  > .cv-form-section-header,
+.contact-optional-sections[data-empty-groups~="birthdays"]
+  [data-group-id="birthdays"]
+  > .cv-form-section-header,
+.contact-optional-sections[data-empty-groups~="significantDates"]
+  [data-group-id="significantDates"]
+  > .cv-form-section-header {
+  /* Muted by colour, not opacity, so the heading keeps AA contrast. */
+  --ui-form-foreground: var(--quiet);
+}
+.contact-optional-sections
+  > [data-empty]
+  > .cv-form-section-header:is(:hover, :focus-within),
+.contact-optional-sections
+  [data-group-id]
+  > .cv-form-section-header:is(:hover, :focus-within) {
+  --ui-form-foreground: var(--ink);
 }
 .contact-optional-sections {
   display: grid;
@@ -628,6 +983,31 @@ dl > div {
 /* Lay the schema-rendered history sections on the same grid as the pickers. */
 .contact-optional-sections > [data-form-id="contact-history"] {
   display: contents;
+}
+/* Nest each entry under its group heading, like design-core's CV sections. */
+.contact-optional-sections
+  .ui-configured-form-group__body
+  > .ui-configured-array[data-presentation="sections"]
+  > .ui-configured-array__items {
+  padding-inline-start: 1.25rem;
+}
+/* Date fields sit inline like the text rows around them. design-core's form
+   reset drops the outline button's border but keeps its shadow and 36px
+   height, which reads as a stray halo and pushes the value below its label. */
+.contact-form .cv-form-field-control .ui-date-picker__trigger,
+.reply-fields .cv-form-field-control .ui-date-picker__trigger {
+  height: auto;
+  min-height: 0;
+  padding: 0;
+  gap: 0.4rem;
+  box-shadow: none;
+  background: transparent;
+  line-height: inherit;
+}
+.contact-form .cv-form-field-control .ui-date-picker__trigger:hover,
+.reply-fields .cv-form-field-control .ui-date-picker__trigger:hover {
+  background: transparent;
+  color: var(--ui-form-foreground);
 }
 .contact-method-entry {
   /* Entry actions span both fields. Each nested form draws its own focus. */
@@ -731,10 +1111,44 @@ dl > div {
 .raw-contact {
   min-width: 0;
 }
-.raw-contact h2 {
-  margin-bottom: 0.65rem;
-  overflow-wrap: anywhere;
+/* Mirrors the lapis-notes view-header breadcrumb: folders reveal in the
+   file explorer, then a chevron and the file name. */
+.raw-contact-path ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.125rem;
+  margin: 0 0 0.65rem;
+  padding: 0;
+  list-style: none;
+  color: var(--quiet);
   font-size: 0.75rem;
+}
+.raw-contact-path li {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.raw-contact-path button {
+  border: 0;
+  border-radius: 0.3rem;
+  padding: 0.125rem 0.25rem;
+  color: inherit;
+  background: transparent;
+  white-space: nowrap;
+}
+.raw-contact-path button:hover {
+  color: var(--ink);
+  background: var(--muted);
+}
+.raw-contact-path-separator svg {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+.raw-contact-path [aria-current="page"] {
+  padding-inline: 0.25rem;
+  color: var(--ink);
+  overflow-wrap: anywhere;
 }
 .raw-contact .contact-markdown-editor > .cm-editor[data-language="markdown"] {
   --file-margins-x: 0px;
@@ -765,4 +1179,82 @@ dl > div {
 .address-value small {
   display: block;
   color: var(--quiet);
+}
+
+/* Directory drag, after lapis-plugin-tasks: selected rows travel together and
+   sidebar targets light up under the pointer. */
+.contacts-dragging,
+.contacts-dragging * {
+  cursor: grabbing !important;
+  user-select: none;
+}
+.contacts .person-row[data-dragging="true"] {
+  opacity: 0.55;
+}
+.contacts .nav-item[data-drop-active="true"],
+.contacts .nav-square[data-drop-active="true"] {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+  background: var(--tint);
+  color: var(--accent-ink);
+}
+.contact-drag-preview {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 1000;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  max-width: 16rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  padding: 0.35rem 0.6rem;
+  background: var(--background);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.14);
+  color: var(--ink);
+  font-size: 0.76rem;
+  font-weight: 650;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.contact-drag-preview svg {
+  width: 0.9rem;
+  height: 0.9rem;
+  color: var(--quiet);
+}
+
+/* Directory filter and sort, after the canvas table's filter popover. */
+.contacts .directory-filter[data-filter-active] {
+  color: var(--accent-ink);
+  background: var(--tint);
+}
+.directory-filter-count {
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+.directory-filter-popover {
+  --ui-popover-width: var(
+    --ui-filter-builder-width,
+    min(36rem, calc(100svw - 1rem))
+  );
+  display: grid;
+  gap: 0.75rem;
+}
+.directory-sort {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.8rem;
+}
+.directory-sort > span {
+  color: var(--quiet);
+}
+
+/* Directory header: list name left, count right, then the filter button. */
+.contacts-canvas .directory-header [data-ui-part="column-count"] {
+  margin-inline-start: auto;
+}
+.contacts-canvas .directory-header [data-ui-part="column-header-actions"] {
+  margin-inline-start: 0.25rem;
 }

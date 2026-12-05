@@ -1,14 +1,24 @@
 <script lang="ts">
-  import type { Snippet } from "svelte";
+  import { untrack, type Snippet } from "svelte";
   import FormSectionHeader from "@lapismd/design-core/forms/FormSectionHeader.svelte";
-  let { title, children }: { title: string; children: Snippet } = $props();
-  let open = $state(true);
+  let {
+    title,
+    empty = false,
+    children,
+  }: {
+    title: string;
+    /** No entries yet: start collapsed and mute the heading. */
+    empty?: boolean;
+    children: Snippet;
+  } = $props();
+  let open = $state(untrack(() => !empty));
 </script>
 
 <section
   aria-label={title}
   class="ui-configured-array"
   data-appearance="default"
+  data-empty={empty || undefined}
 >
   <FormSectionHeader
     {title}

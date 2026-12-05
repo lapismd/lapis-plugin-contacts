@@ -4,7 +4,6 @@
     edit: "Edit contact",
     log: "Log contact",
     follow: "Add follow-up",
-    settings: "Contacts settings",
   } as const;
   export type FormKind = keyof typeof formTitles;
 </script>
@@ -25,17 +24,20 @@
   } from "./person";
   import ChipAutocomplete from "@lapismd/design-core/forms/ChipAutocomplete.svelte";
   import { MarkdownComposer } from "@lapismd/design-core/chat";
-  import FollowUpDuePicker from "./FollowUpDuePicker.svelte";
+  import { CyclePicker, DatePicker } from "@lapismd/design-core/forms";
   import SegmentedControl from "@lapismd/design-core/forms/SegmentedControl.svelte";
   import FormField from "@lapismd/design-core/forms/FormField.svelte";
   import { Button } from "@lapismd/design-core/shadcn/button";
   import StructuredForm from "@lapismd/design-core/forms/StructuredForm.svelte";
   import {
     contactHistoryForm,
+    contactHistoryController,
+    contactHistoryGroups,
     type ContactHistory,
   } from "./contact-form-config";
   import RelatedPeopleForm from "./RelatedPeopleForm.svelte";
   import ContactMethodsForm from "./ContactMethodsForm.svelte";
+  import FormSectionHeader from "@lapismd/design-core/forms/FormSectionHeader.svelte";
   import type { ContactMethod, ContactMethods } from "./contact-methods";
   import {
     addDays,
@@ -67,6 +69,7 @@
   const original = untrack(() => contact);
   const originalName = primary(original?.names ?? []);
   let name = $state(untrack(() => contact?.name ?? ""));
+  let nameOpen = $state(false);
   let photo = $state(untrack(() => displayPhoto(contact?.photos ?? [])));
   let background = $state(original?.avatarBackground);
   const copyEntries = (entries: ContactMethod[] = []) =>
@@ -97,6 +100,10 @@
         contact?.significantDates.map((item) => ({ ...item })) ?? [],
     })),
   );
+  const historyController = contactHistoryController(untrack(() => history));
+  const emptyHistory = $derived(
+    contactHistoryGroups.filter((id) => !history[id].length).join(" "),
+  );
   let relatedPeople = $state(
     untrack(() => [...(contact?.relatedPeople ?? [])]),
   );
@@ -107,6 +114,17 @@
   let error = $state("");
   let direction = $state<Direction>("mine");
   let due = $state(untrack(() => addDays(store.today, store.interval)));
+  let logDate = $state(untrack(() => store.today));
+  const channels = [
+    "Email",
+    "Message",
+    "Phone call",
+    "Video call",
+    "Meeting",
+    "Coffee",
+    "Other",
+  ].map((channel) => ({ value: channel, label: channel }));
+  let channel = $state(channels[0].value);
   let initialDraft = "";
   function draftSnapshot() {
     return JSON.stringify([
@@ -150,8 +168,6 @@
     const field = (key: string) => String(data.get(key) ?? "");
     try {
       let path: string | undefined;
-      if (kind === "settings")
-        store.configure(field("folder"), Number(field("days")));
       if (kind === "create" || kind === "edit") {
         const parts = {
           givenName: field("givenName").trim(),
@@ -189,6 +205,11 @@
           kind === "edit" ? original : undefined,
         );
       }
+      if (kind === "log" && contact) {
+        // The picker has no max date, so keep logged contact out of the future.
+        if (!logDate || logDate > store.today)
+          throw Error("Choose a contact date on or before today.");
+      }
       if (kind === "log" && contact)
         store.log(contact, {
           date: field("date"),
@@ -206,41 +227,40 @@
 </script>
 
 {#snippet fields()}
-  {#if contact && kind !== "follow"}<h2>{formTitles[kind]}</h2>{/if}
+  {#if contact && kind !== "follow" && kind !== "edit"}<h2>
+      {formTitles[kind]}
+    </h2>{/if}
   <div class="ui-structured-form">
     {#if kind === "create" || kind === "edit"}
-      <FormField as="div" label="Tags">
-        <ChipAutocomplete
-          embedded
-          showLabel={false}
-          label="Tags"
-          value={tags}
-          suggestions={tagOptions}
-          uppercase={false}
-          placeholder="Find or create a tag…"
-          onChange={(next) => {
-            tags = next;
-          }}
-        />
-        {#if tagLookupError}<small role="status">{tagLookupError}</small>{/if}
-      </FormField>
-      <FormField as="div" label="Avatar">
-        <AvatarPicker
-          bind:value={photo}
-          bind:background={
-            () => background ?? avatarColor(name),
-            (color) => (background = color)
-          }
-          {name}
-          label="Choose contact avatar"
-          size="lg"
-        />
-      </FormField>
-      <FormField label="Name"><input name="name" bind:value={name} /></FormField
-      >
-      <details class="structured-name">
-        <summary>Name details</summary>
-        <div class="ui-structured-form">
+      <section class="contact-name" aria-label="Name and avatar">
+        <FormSectionHeader
+          title={name}
+          disclosureTitle="name details"
+          index={0}
+          total={1}
+          open={nameOpen}
+          movable={false}
+          removable={false}
+          onToggle={() => (nameOpen = !nameOpen)}
+        >
+          {#snippet titleContent()}
+            <div class="contact-name-row">
+              <AvatarPicker
+                bind:value={photo}
+                bind:background={
+                  () => background ?? avatarColor(name),
+                  (color) => (background = color)
+                }
+                {name}
+                label="Choose contact avatar"
+                size="md"
+              />
+              <input name="name" aria-label="Name" bind:value={name} />
+            </div>
+          {/snippet}
+        </FormSectionHeader>
+        <!-- Collapsed parts stay mounted so their inputs still submit. -->
+        <div class="ui-structured-form contact-name-parts" hidden={!nameOpen}>
           <FormField label="Given name"
             ><input
               name="givenName"
@@ -260,8 +280,23 @@
             /></FormField
           >
         </div>
-      </details>
-      <FormField as="div" label="Groups">
+      </section>
+      <FormField as="div" label="Tags" align="center">
+        <ChipAutocomplete
+          embedded
+          showLabel={false}
+          label="Tags"
+          value={tags}
+          suggestions={tagOptions}
+          uppercase={false}
+          placeholder="Find or create a tag…"
+          onChange={(next) => {
+            tags = next;
+          }}
+        />
+        {#if tagLookupError}<small role="status">{tagLookupError}</small>{/if}
+      </FormField>
+      <FormField as="div" label="Groups" align="center">
         <ChipAutocomplete
           embedded
           showLabel={false}
@@ -276,22 +311,23 @@
         />
       </FormField>
     {:else if kind === "log"}
-      <FormField label="Date"
-        ><input
-          name="date"
-          type="date"
-          required
-          value={store.today}
-          max={store.today}
-        /></FormField
-      >
-      <FormField label="Channel"
-        ><select name="channel">
-          {#each ["Email", "Message", "Phone call", "Video call", "Meeting", "Coffee", "Other"] as channel}<option
-              >{channel}</option
-            >{/each}
-        </select></FormField
-      >
+      <FormField as="div" label="Date" align="middle">
+        <DatePicker
+          bind:value={logDate}
+          ariaLabel="Date"
+          clearable={false}
+        />
+        <input type="hidden" name="date" value={logDate} />
+      </FormField>
+      <FormField as="div" label="Channel" align="center">
+        <CyclePicker
+          value={channel}
+          options={channels}
+          ariaLabel="Channel"
+          onChange={(next) => (channel = next)}
+        />
+        <input type="hidden" name="channel" value={channel} />
+      </FormField>
       <FormField label="Note"
         ><textarea name="note" rows="3"></textarea></FormField
       >
@@ -311,31 +347,25 @@
           }}
         />
       </FormField>
-      <FormField as="div" label="Due date" align="center">
-        <FollowUpDuePicker bind:value={due} today={store.today} />
+      <FormField as="div" label="Due date" align="middle">
+        <DatePicker
+          value={due}
+          ariaLabel="Due date"
+          clearable={false}
+          onValueChange={(next) => {
+            if (next) due = next;
+          }}
+        />
       </FormField>
-    {:else}
-      <FormField label="Contacts folder"
-        ><input name="folder" value={"/" + store.folder} required /></FormField
-      >
-      <FormField label="Default reply interval (days)"
-        ><input
-          type="number"
-          min="0"
-          max="3650"
-          name="days"
-          required
-          value={store.interval}
-        /></FormField
-      >
     {/if}
   </div>
   {#if kind === "create" || kind === "edit"}
-    <div class="contact-optional-sections">
+    <div class="contact-optional-sections" data-empty-groups={emptyHistory}>
       <ContactMethodsForm bind:methods />
       <StructuredForm
         value={history}
         config={contactHistoryForm}
+        controller={historyController}
         onChange={(next) => {
           history = next;
         }}
@@ -348,10 +378,7 @@
     </div>
 
     <section aria-label="Contact notes">
-      <svelte:element
-        this={kind === "create" ? "h2" : "h3"}
-        class="notes-heading">Markdown notes</svelte:element
-      >
+      <h2 class="notes-heading">Markdown notes</h2>
       <MarkdownComposer
         class="contact-notes-composer"
         bind:value={notes}

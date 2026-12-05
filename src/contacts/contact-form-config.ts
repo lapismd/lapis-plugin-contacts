@@ -1,11 +1,18 @@
-import { defineFormConfig } from "@lapismd/design-core/forms/core";
+import {
+  createFormController,
+  defineFormConfig,
+} from "@lapismd/design-core/forms/core";
 import type {
   ContactAddress,
   ContactFields,
   SignificantDate,
 } from "./contact-fields";
 
-import type { Organization, BirthdayDraft } from "./person";
+import {
+  birthdayDraftLabel,
+  type Organization,
+  type BirthdayDraft,
+} from "./person";
 
 const address = defineFormConfig<ContactAddress>()({
   id: "contact-address",
@@ -53,6 +60,28 @@ export type ContactHistory = Pick<
   "addresses" | "significantDates"
 > & { organizations: Organization[]; birthdays: BirthdayDraft[] };
 
+export const contactHistoryGroups = [
+  "addresses",
+  "organizations",
+  "birthdays",
+  "significantDates",
+] as const satisfies readonly (keyof ContactHistory)[];
+
+/**
+ * A history form controller with only the groups that have entries open.
+ * Collapses through the controller: design-core's `defaultOpen: false`
+ * keeps a group shut for good (`isDisclosureOpen` ignores toggles).
+ */
+export function contactHistoryController(history: ContactHistory) {
+  const controller = createFormController<ContactHistory>({
+    defaultValues: history,
+  });
+  for (const id of contactHistoryGroups)
+    if (!history[id].length)
+      controller.toggleDisclosure(`${contactHistoryForm.id}:group:${id}`);
+  return controller;
+}
+
 export const contactHistoryForm = defineFormConfig<ContactHistory>()({
   id: "contact-history",
   groups: {
@@ -93,7 +122,8 @@ export const contactHistoryForm = defineFormConfig<ContactHistory>()({
       addLabel: "Add birthday",
       createItem: () => ({ year: "", month: "", day: "" }),
       itemConfig: birthday,
-      itemTitle: ({ index }) => `Birthday ${index + 1}`,
+      itemTitle: ({ item, index }) =>
+        birthdayDraftLabel(item) || `Birthday ${index + 1}`,
     },
     significantDates: {
       kind: "array",

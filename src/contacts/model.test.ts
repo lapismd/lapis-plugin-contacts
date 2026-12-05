@@ -1,10 +1,18 @@
 import { parse } from "yaml";
 
 import { describe, it, expect } from "vitest";
+import { birthdayDraftLabel, formatBirthday } from "./person";
+import {
+  dropTargetId,
+  parseDropTarget,
+  resolveSelection,
+  selectionMode,
+} from "./contact-selection";
 import {
   MemoryContacts,
   addDays,
   blankProfile,
+  completed,
   daysBetween,
   dueLabel,
   lastContact,
@@ -118,6 +126,53 @@ describe("Markdown contacts", () => {
     expect(matches(current(), "theirs", "")).toBe(false);
     expect(matches(current(), "mine", "ANN")).toBe(true);
     expect(lastContact(current(), store.today)).toBe("No contact logged");
+  });
+  it("edits an open follow-up in place and rejects a blank topic", () => {
+    const { store, current } = setup();
+    store.open(current(), "Book", "mine", "2026-12-10");
+    const { id, opened } = pending(current())[0];
+    store.edit(current(), id, {
+      topic: "  Book venue ",
+      direction: "theirs",
+      due: "2026-12-08",
+    });
+    expect(pending(current())).toEqual([
+      { id, opened, topic: "Book venue", direction: "theirs", due: "2026-12-08" },
+    ]);
+    expect(() => store.edit(current(), id, { topic: " " })).toThrow(
+      "Enter a topic.",
+    );
+    expect(pending(current())[0].topic).toBe("Book venue");
+  });
+  it("reopens a resolved follow-up and deletes follow-ups outright", () => {
+    const { store, current } = setup();
+    store.open(current(), "Book", "mine", "2026-12-10");
+    store.open(current(), "Call", "theirs", "2026-12-08");
+    const [call, book] = pending(current());
+    store.resolve(current(), call.id);
+    expect(completed(current())).toEqual([
+      { ...call, resolved: store.today },
+    ]);
+    store.reopen(current(), call.id);
+    expect(completed(current())).toEqual([]);
+    expect(pending(current())).toEqual([call, book]);
+    store.resolve(current(), book.id);
+    store.remove(current(), book.id);
+    store.remove(current(), call.id);
+    expect(current().followUps).toEqual([]);
+  });
+  it("files contacts into favourites or a group, skipping ones already there", () => {
+    const { store, current } = setup();
+    const contact = current();
+    expect(store.file([contact], { kind: "group", group: "Book club" })).toBe(1);
+    expect(current().groups).toContain("Book club");
+    expect(store.file([current()], { kind: "group", group: "Book club" })).toBe(
+      0,
+    );
+    expect(store.file([current()], { kind: "favourites" })).toBe(
+      contact.favourite ? 0 : 1,
+    );
+    expect(current().favourite).toBe(true);
   });
   it("uses latest actual interaction, even when a past call is recorded later", () => {
     const { store, current } = setup();
@@ -366,4 +421,56 @@ it("preserves independently refreshed Google fields and Lapis history, and rejec
     ),
   ).toThrow(/organizations changed/);
   expect(store.source(draft.path)).toBe(before);
+});
+
+it("titles a birthday draft with its formatted date", () => {
+  const draft = (year: string, month: string, day: string, text = "") => ({
+    year,
+    month,
+    day,
+    text,
+  });
+  expect(birthdayDraftLabel(draft("1988", "6", "14"))).toBe(
+    formatBirthday({ date: { year: 1988, month: 6, day: 14 } }),
+  );
+  expect(birthdayDraftLabel(draft("", "2", "29"))).toBe(
+    formatBirthday({ date: { month: 2, day: 29 } }),
+  );
+  // Out-of-range parts are ignored until they are fixed.
+  expect(birthdayDraftLabel(draft("", "13", "2", "Spring"))).toBe("Spring");
+  expect(birthdayDraftLabel(draft("", "", ""))).toBe("");
+});
+
+it("selects contacts like task rows: replace, toggle and range", () => {
+  const visible = ["a", "b", "c", "d"];
+  expect(resolveSelection(visible, ["a"], "a", "c", "replace")).toEqual({
+    ids: ["c"],
+    anchor: "c",
+  });
+  expect(resolveSelection(visible, ["a"], "a", "c", "toggle")).toEqual({
+    ids: ["a", "c"],
+    anchor: "a",
+  });
+  expect(resolveSelection(visible, ["a", "c"], "a", "a", "toggle")).toEqual({
+    ids: ["c"],
+    anchor: "c",
+  });
+  expect(resolveSelection(visible, ["d"], "d", "b", "range")).toEqual({
+    ids: ["b", "c", "d"],
+    anchor: "d",
+  });
+  // Hidden ids fall out of the selection.
+  expect(resolveSelection(["a", "b"], ["a", "x"], "x", "b", "toggle")).toEqual(
+    { ids: ["a", "b"], anchor: "a" },
+  );
+  expect(selectionMode({ shiftKey: true, metaKey: true, ctrlKey: false })).toBe(
+    "range",
+  );
+  expect(selectionMode({ shiftKey: false, metaKey: false, ctrlKey: true })).toBe(
+    "toggle",
+  );
+  expect(parseDropTarget(dropTargetId({ kind: "group", group: "Book club" })))
+    .toEqual({ kind: "group", group: "Book club" });
+  expect(parseDropTarget("favourites")).toEqual({ kind: "favourites" });
+  expect(parseDropTarget("group/")).toBeNull();
 });

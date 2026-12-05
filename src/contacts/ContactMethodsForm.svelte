@@ -37,7 +37,10 @@
   }
 </script>
 
-<ContactFormSection title="Contact details">
+<ContactFormSection
+  title="Contact details"
+  empty={methodKinds.every((kind) => !methods[kind].length)}
+>
   {#each methodKinds as kind}
     {@const info = methodInfo[kind]}
     {#each methods[kind] as entry, index (entry)}

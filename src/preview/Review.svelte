@@ -1,12 +1,23 @@
 <script lang="ts">
+  import { untrack } from "svelte";
   import ContactsShell from "../contacts/ContactsShell.svelte";
   import { previewMarkdownSession } from "./markdown-session";
   import { previewStore } from "./fixtures";
   let {
     initialPath = "",
     compact = false,
-  }: { initialPath?: string; compact?: boolean } = $props();
+    revealPath,
+    folder,
+  }: {
+    initialPath?: string;
+    compact?: boolean;
+    revealPath?: (path: string) => void;
+    /** Contacts folder, as the plugin settings would supply it. */
+    folder?: string;
+  } = $props();
   const store = previewStore();
+  // Read once, as the host applies settings when it mounts the view.
+  untrack(() => folder && store.configure(folder, store.interval));
   async function readVaultTags() {
     const session = await openMarkdownSession();
     try {
@@ -32,4 +43,5 @@
   {openMarkdownSession}
   {initialPath}
   {compact}
+  {revealPath}
 />

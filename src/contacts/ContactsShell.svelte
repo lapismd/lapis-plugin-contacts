@@ -2,6 +2,15 @@
   import { tick, untrack } from "svelte";
   import { AppShell, AppShellController } from "@lapismd/design-core/shell";
   import * as ColumnCanvas from "@lapismd/design-core/shadcn/column-canvas";
+  import { TagList } from "@lapismd/design-core/shadcn/tag-list";
+  import * as Popover from "@lapismd/design-core/shadcn/popover";
+  import * as Select from "@lapismd/design-core/shadcn/select";
+  import { Button } from "@lapismd/design-core/shadcn/button";
+  import {
+    FilterBuilder,
+    createFilterState,
+    filterConditionCount,
+  } from "@lapismd/design-core/shadcn/filter-builder";
   import { PanelToggle } from "@lapismd/design-core/shadcn/panel-toggle";
   import {
     Users,
@@ -11,15 +20,16 @@
     Search,
     X,
     Plus,
-    Settings,
     Clock3,
     History,
     MessageSquare,
     FileText,
     Folder,
     ChevronRight,
-    BookUser,
     CalendarClock,
+    ListFilter,
+    ArrowDownNarrowWide,
+    ArrowUpWideNarrow,
   } from "@lucide/svelte";
   import type { OpenMarkdownSession } from "./ContactMarkdownEditor.svelte";
   import { primary } from "./person";
@@ -36,6 +46,27 @@
     timeline,
     type ContactsStore,
   } from "./model";
+  import {
+    DRAG_THRESHOLD,
+    dropTargetId,
+    parseDropTarget,
+    resolveSelection,
+    selectionMode,
+    type DropTarget,
+  } from "./contact-selection";
+  import {
+    contactFilterFields,
+    defaultDirection,
+    groupTone,
+    matchesFilter,
+    sortContacts,
+    sortOptions,
+    type SortDirection,
+    type SortKey,
+  } from "./contact-list-view";
+  // The registry logo, so the app matches its listing in both themes.
+  import logoLight from "../../registry-assets/icon-light.png";
+  import logoDark from "../../registry-assets/icon-dark.png";
   import "./contacts.css";
   let {
     store,
@@ -43,12 +74,18 @@
     readVaultTags,
     initialPath = "",
     compact = false,
+    revealPath,
   }: {
     store: ContactsStore;
     openMarkdownSession: OpenMarkdownSession;
     readVaultTags: () => Promise<string[]>;
     initialPath?: string;
     compact?: boolean;
+    /**
+     * Reveals a vault folder in the file explorer. In Lapis this runs the
+     * `lapis-file-explorer:reveal-path` command with the folder path.
+     */
+    revealPath?: (path: string) => void;
   } = $props();
   const shell = new AppShellController({ leftWidth: 216, rightWidth: 256 });
   const activityLabel = $derived(
@@ -103,7 +140,7 @@
   });
   const current = $derived(contacts.find((c) => c.path === selectedPath));
   const activityContact = $derived(
-    form === "create" || form === "settings" ? undefined : current,
+    form === "create" ? undefined : current,
   );
   const groups = $derived(
     [...new Set(contacts.flatMap((c) => c.groups))].sort(),
@@ -117,7 +154,137 @@
   const title = $derived(
     navigation.find((n) => n.key === filter)?.title ?? filter.slice(6),
   );
-  const listed = $derived(contacts.filter((c) => matches(c, filter, search)));
+  // Filter and sort, as the canvas table does: FilterBuilder in a popover.
+  let listFilter = $state(createFilterState());
+  let sortKey = $state<SortKey>("name");
+  let sortDirection = $state<SortDirection>("asc");
+  const filterCount = $derived(filterConditionCount(listFilter));
+  const filterFields = $derived(contactFilterFields(groups));
+  const sortLabel = $derived(
+    sortOptions.find((option) => option.value === sortKey)!.label,
+  );
+  const listed = $derived(
+    sortContacts(
+      contacts.filter(
+        (c) =>
+          matches(c, filter, search) &&
+          matchesFilter(c, listFilter, store.today),
+      ),
+      sortKey,
+      sortDirection,
+      store.today,
+    ),
+  );
+
+  // Multi-select and drag to the sidebar, as in lapis-plugin-tasks.
+  let selection = $state<string[]>([]);
+  let anchor = $state<string | null>(null);
+  /** Paths shown as selected: the open contact plus any multi-selection. */
+  const marked = $derived(
+    new Set(selection.length ? selection : selectedPath ? [selectedPath] : []),
+  );
+  let press: { path: string; x: number; y: number; id: number } | null = null;
+  let drag = $state<{
+    paths: string[];
+    x: number;
+    y: number;
+    target: string | null;
+  } | null>(null);
+  let suppressClick = false;
+  let announcement = $state("");
+  const dragLabel = $derived.by(() => {
+    if (!drag) return "";
+    if (drag.paths.length > 1) return `${drag.paths.length} contacts`;
+    return contacts.find((c) => c.path === drag!.paths[0])?.name ?? "1 contact";
+  });
+
+  function clickRow(event: MouseEvent, path: string) {
+    if (suppressClick) {
+      suppressClick = false;
+      return;
+    }
+    const mode = selectionMode(event);
+    const next = resolveSelection(
+      listed.map((c) => c.path),
+      selection.length ? selection : selectedPath ? [selectedPath] : [],
+      anchor ?? selectedPath ?? null,
+      path,
+      mode,
+    );
+    selection = next.ids;
+    anchor = next.anchor;
+    if (mode === "replace") select(path);
+  }
+  function pressRow(event: PointerEvent, path: string) {
+    // Touch keeps scrolling; mouse and pen drag. Modifier clicks only select.
+    if (event.button !== 0 || event.pointerType === "touch") return;
+    if (event.shiftKey || event.metaKey || event.ctrlKey) return;
+    press = { path, x: event.clientX, y: event.clientY, id: event.pointerId };
+  }
+  function targetAt(x: number, y: number) {
+    const element = root.ownerDocument
+      .elementFromPoint(x, y)
+      ?.closest<HTMLElement>("[data-contact-drop]");
+    return parseDropTarget(element?.dataset.contactDrop) ? element!.dataset.contactDrop! : null;
+  }
+  function movePointer(event: PointerEvent) {
+    if (!press || event.pointerId !== press.id) return;
+    if (!drag) {
+      if (
+        Math.hypot(event.clientX - press.x, event.clientY - press.y) <
+        DRAG_THRESHOLD
+      )
+        return;
+      // Dragging a selected row carries the whole selection; another row goes alone.
+      const paths = marked.has(press.path)
+        ? listed.map((c) => c.path).filter((p) => marked.has(p))
+        : [press.path];
+      drag = { paths, x: 0, y: 0, target: null };
+      root.ownerDocument.getSelection()?.removeAllRanges();
+    }
+    event.preventDefault();
+    drag.x = event.clientX;
+    drag.y = event.clientY;
+    drag.target = targetAt(event.clientX, event.clientY);
+  }
+  function releasePointer(event: PointerEvent) {
+    if (!press || event.pointerId !== press.id) return;
+    press = null;
+    if (!drag) return;
+    const done = drag;
+    drag = null;
+    suppressClick = true;
+    // A click only follows a release over the pressed row; clear the flag otherwise.
+    setTimeout(() => (suppressClick = false));
+    const target = parseDropTarget(done.target ?? undefined);
+    if (target) fileContacts(done.paths, target);
+  }
+  function cancelDrag() {
+    press = null;
+    drag = null;
+  }
+  function fileContacts(paths: string[], target: DropTarget) {
+    const people = contacts.filter((c) => paths.includes(c.path));
+    const changed = store.file(people, target);
+    revision++;
+    const where =
+      target.kind === "favourites" ? "Favourites" : target.group;
+    const count =
+      people.length === 1 ? people[0].name : `${people.length} contacts`;
+    announcement =
+      changed === people.length
+        ? `Added ${count} to ${where}`
+        : changed
+          ? `Added ${changed} of ${count} to ${where}; the rest were already there`
+          : `${count} already in ${where}`;
+  }
+  function dropProps(target: DropTarget) {
+    const id = dropTargetId(target);
+    return {
+      "data-contact-drop": id,
+      "data-drop-active": drag?.target === id ? "true" : undefined,
+    };
+  }
   const outstanding = $derived(
     contacts
       .flatMap((c) => pending(c).map((reply) => ({ person: c, reply })))
@@ -191,6 +358,8 @@
       form = null;
   }
   function select(path: string, focus = true) {
+    selection = [path];
+    anchor = path;
     markdownOpen = false;
     form = null;
     followOpen = false;
@@ -210,6 +379,8 @@
     followOpen = false;
     const previous = selectedPath;
     selectedPath = "";
+    selection = [];
+    anchor = null;
     canvas.clear();
     if (focus)
       void tick().then(() =>
@@ -228,13 +399,6 @@
   function saved(path?: string) {
     const action = form;
     revision++;
-    if (
-      action === "settings" &&
-      !store.list().some((c) => c.path === selectedPath)
-    ) {
-      closeProfile(false);
-      filter = "all";
-    }
     if (path) {
       if (action === "create") {
         filter = "all";
@@ -247,7 +411,22 @@
   }
 </script>
 
-<div class="contacts" class:compact bind:this={root}>
+<svelte:window
+  onpointermove={movePointer}
+  onpointerup={releasePointer}
+  onpointercancel={cancelDrag}
+  onkeydown={(event) => {
+    if (event.key !== "Escape") return;
+    if (drag) cancelDrag();
+    else if (selection.length > 1) selection = [];
+  }}
+/>
+<div
+  class="contacts"
+  class:compact
+  class:contacts-dragging={!!drag}
+  bind:this={root}
+>
   <AppShell.Root
     controller={shell}
     displayMode={compact ? "mobile" : "auto"}
@@ -266,7 +445,13 @@
           ? "rail-header nav-header compact-header"
           : "rail-header nav-header"}
       >
-        <span class="brand"><BookUser /></span>{#if !navCompact}<strong
+        <span class="brand"
+          ><img class="brand-logo-light" src={logoLight} alt="" /><img
+            class="brand-logo-dark"
+            src={logoDark}
+            alt=""
+          /></span
+        >{#if !navCompact}<strong
             >Contacts</strong
           >{/if}
       </AppShell.Sidebar.Header>
@@ -316,6 +501,9 @@
               active={filter === nav.key}
               count={contacts.filter((c) => matches(c, nav.key, "")).length}
               onclick={() => choose(nav.key)}
+              {...nav.key === "favourites"
+                ? dropProps({ kind: "favourites" })
+                : {}}
             />
           {/each}
           <div class="group-trigger">
@@ -337,6 +525,7 @@
                   ).length}
                   active={filter === "group/" + group}
                   onclick={() => choose("group/" + group)}
+                  {...dropProps({ kind: "group", group })}
                 />
               {/each}
             {/if}
@@ -352,16 +541,6 @@
             >{/each}
         {/if}
       </AppShell.Sidebar.Body>
-      <AppShell.Sidebar.Footer
-        class={navCompact ? "rail-footer compact-nav" : "rail-footer"}
-      >
-        <NavigationButton
-          compact={navCompact}
-          label="Settings"
-          icon={Settings}
-          onclick={() => openForm("settings")}
-        />
-      </AppShell.Sidebar.Footer>
     </AppShell.Sidebar>
     <AppShell.Main>
       <AppShell.Toolbar class="contacts-toolbar"
@@ -405,50 +584,158 @@
             <ColumnCanvas.Header class="directory-header">
               <h1 {title}><ColumnCanvas.Title /></h1>
               <ColumnCanvas.Count
-                >{listed.length}
+                >{#if selection.length > 1}{`${selection.length} selected · `}{/if}{listed.length}
                 {listed.length === 1 ? "person" : "people"}</ColumnCanvas.Count
               >
+              <ColumnCanvas.HeaderActions>
+                <Popover.Root>
+                  <Popover.Trigger>
+                    {#snippet child({ props })}
+                      <Button
+                        {...props}
+                        variant="ghost"
+                        size="icon-sm"
+                        class="directory-filter"
+                        aria-label={filterCount
+                          ? `Filter and sort contacts, ${filterCount} filter${filterCount === 1 ? "" : "s"}`
+                          : "Filter and sort contacts"}
+                        title="Filter and sort"
+                        data-filter-active={filterCount > 0 ||
+                          sortKey !== "name" ||
+                          undefined}
+                        ><ListFilter aria-hidden="true" />{#if filterCount}<span
+                            class="directory-filter-count"
+                            aria-hidden="true">{filterCount}</span
+                          >{/if}</Button
+                      >
+                    {/snippet}
+                  </Popover.Trigger>
+                  <Popover.Content
+                    class="directory-filter-popover"
+                    align="end"
+                    role="dialog"
+                    aria-label="Filter and sort contacts"
+                  >
+                    <div class="directory-sort">
+                      <span id="directory-sort-label">Sort by</span>
+                      <Select.Root
+                        type="single"
+                        value={sortKey}
+                        onValueChange={(value) => {
+                          sortKey = value as SortKey;
+                          sortDirection = defaultDirection[sortKey];
+                        }}
+                      >
+                        <Select.Trigger
+                          size="sm"
+                          aria-labelledby="directory-sort-label"
+                          >{sortLabel}</Select.Trigger
+                        >
+                        <Select.Content>
+                          {#each sortOptions as option (option.value)}
+                            <Select.Item value={option.value}
+                              >{option.label}</Select.Item
+                            >
+                          {/each}
+                        </Select.Content>
+                      </Select.Root>
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label={sortDirection === "asc"
+                          ? "Ascending, switch to descending"
+                          : "Descending, switch to ascending"}
+                        title={sortDirection === "asc" ? "Ascending" : "Descending"}
+                        onclick={() =>
+                          (sortDirection =
+                            sortDirection === "asc" ? "desc" : "asc")}
+                        >{#if sortDirection === "asc"}<ArrowDownNarrowWide
+                            aria-hidden="true"
+                          />{:else}<ArrowUpWideNarrow
+                            aria-hidden="true"
+                          />{/if}</Button
+                      >
+                    </div>
+                    <FilterBuilder
+                      fields={filterFields}
+                      value={listFilter}
+                      onValueChange={(next) => (listFilter = next)}
+                      aria-label="Contact filters"
+                    />
+                  </Popover.Content>
+                </Popover.Root>
+              </ColumnCanvas.HeaderActions>
             </ColumnCanvas.Header>
             <ColumnCanvas.Body class="directory-scroll"
               ><div class="directory-rows">
                 {#each listed as person, i (person.path)}
-                  {#if !i || listed[i - 1].name[0].toUpperCase() !== person.name[0].toUpperCase()}<p
+                  {#if sortKey === "name" && (!i || listed[i - 1].name[0].toUpperCase() !== person.name[0].toUpperCase())}<p
                       class="letter"
                     >
                       {person.name[0].toUpperCase()}
                     </p>{/if}
                   {@const next = pending(person)[0]}
                   {@const org = primary(person.organizations)}
-                  <ColumnCanvas.Item
-                    class="person-row"
-                    data-contact-path={person.path}
-                    selected={selectedPath === person.path}
-                    onclick={() => select(person.path)}
-                  >
-                    <span class="visually-hidden">Open </span><Avatar
-                      contact={person}
-                    /><span class="person-copy"
-                      ><strong>{person.name}</strong
-                      >{#if org?.title || org?.name}<small
-                          >{[org?.title, org?.name]
-                            .filter(Boolean)
-                            .join(" · ")}</small
-                        >{/if}<span class="row-status"
-                        ><Clock3 />{lastContact(
-                          person,
-                          store.today,
-                        )}{#if next}<span
-                            class="due"
-                            class:late={next.due < store.today}
-                            >{dueLabel(next.due, store.today)}</span
-                          >{/if}</span
-                      ></span
-                    ><ChevronRight class="row-arrow" />
-                  </ColumnCanvas.Item>
+                  <!-- The row button spans the line; group chips sit over its
+                       middle column, outside it, since their +N overflow is
+                       itself a button. -->
+                  <div class="person-line">
+                    <ColumnCanvas.Item
+                      class="person-row"
+                      data-contact-path={person.path}
+                      data-dragging={drag?.paths.includes(person.path)
+                        ? "true"
+                        : undefined}
+                      selected={marked.has(person.path)}
+                      onclick={(event) => clickRow(event, person.path)}
+                      onpointerdown={(event) => pressRow(event, person.path)}
+                    >
+                      <span class="visually-hidden">Open </span><Avatar
+                        contact={person}
+                      /><span class="person-copy"
+                        ><strong>{person.name}</strong
+                        >{#if org?.title || org?.name}<small
+                            >{[org?.title, org?.name]
+                              .filter(Boolean)
+                              .join(" · ")}</small
+                          >{/if}<span class="row-status"
+                          ><Clock3 />{lastContact(
+                            person,
+                            store.today,
+                          )}{#if next}<span
+                              class="due"
+                              class:late={next.due < store.today}
+                              >{dueLabel(next.due, store.today)}</span
+                            >{/if}</span
+                        ></span
+                      ><span class="person-groups-slot"></span
+                      >{#if person.favourite}<Star
+                          class="row-favourite"
+                          fill="currentColor"
+                          role="img"
+                          aria-label="Favourite"
+                        />{:else}<span></span>{/if}<ChevronRight
+                        class="row-arrow"
+                      />
+                    </ColumnCanvas.Item>
+                    {#if person.groups.length}
+                      <TagList
+                        class="person-groups"
+                        label={`Groups for ${person.name}`}
+                        tags={person.groups.map((group) => ({
+                          id: group,
+                          label: group,
+                          tone: groupTone(group),
+                        }))}
+                      />
+                    {/if}
+                  </div>
                 {:else}<div class="empty">
                     <Users />
                     <h2>
-                      {search ? "No matching contacts" : "No contacts here"}
+                      {search || filterCount
+                        ? "No matching contacts"
+                        : "No contacts here"}
                     </h2>
                     <p>
                       {search
@@ -465,7 +752,7 @@
           {#if form || current}
             <ColumnCanvas.Column
               id="profile"
-              columnTitle={form === "create" || form === "settings"
+              columnTitle={form === "create"
                 ? formTitles[form]
                 : current?.name}
             >
@@ -494,6 +781,7 @@
                     onfollow={() =>
                       followOpen ? dismissFollow() : openFollow()}
                     onclose={() => closeProfile()}
+                    onrevealpath={revealPath}
                   />
                 {/key}
               {/if}
@@ -511,9 +799,7 @@
                     hidden={!activeForm}
                     {readVaultTags}
                     {store}
-                    contact={form === "create" || form === "settings"
-                      ? undefined
-                      : current}
+                    contact={form === "create" ? undefined : current}
                     ondone={saved}
                     oncancel={dismissForm}
                   />
@@ -585,4 +871,14 @@
       </AppShell.Sidebar.Body>
     </AppShell.Sidebar>
   </AppShell.Root>
+  {#if drag}
+    <div
+      class="contact-drag-preview"
+      style:translate={`${drag.x + 12}px ${drag.y + 12}px`}
+      aria-hidden="true"
+    >
+      <Users />{dragLabel}
+    </div>
+  {/if}
+  <p class="visually-hidden" role="status">{announcement}</p>
 </div>

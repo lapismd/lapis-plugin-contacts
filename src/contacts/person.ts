@@ -118,6 +118,22 @@ export function editPhoto(photos: Photo[], url: string) {
   });
 }
 
+/** The draft's birthday as display text, ignoring parts that are out of range. */
+export function birthdayDraftLabel({ year, month, day, text }: BirthdayDraft) {
+  const part = (value: string, max: number) => {
+    const n = Number(value);
+    return Number.isInteger(n) && n >= 1 && n <= max ? n : undefined;
+  };
+  const parts = {
+    year: part(year, 9999),
+    month: part(month, 12),
+    day: part(day, 31),
+  };
+  if (!parts.month) delete parts.day;
+  if (!parts.year && !parts.month) return text?.trim() ?? "";
+  return formatBirthday({ date: parts });
+}
+
 export type BirthdayDraft = Birthday & {
   year: string;
   month: string;

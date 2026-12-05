@@ -1,0 +1,17 @@
+{
+  "$schema": "https://registry.lapis.md/schemas/plugin-source.schema.json",
+  "schemaVersion": 2,
+  "categories": ["productivity"],
+  "highlights": ["Track recent contact, pending replies and follow-up dates."],
+  "appearance": {
+    "icon": "network",
+    "accent": "#087BFA",
+    "logo": {
+      "alt": "Address book with a circled portrait and blue index tab",
+      "images": {
+        "light": { "path": "registry-assets/icon-light.png" },
+        "dark": { "path": "registry-assets/icon-dark.png" }
+      }
+    }
+  }
+}

@@ -27,7 +27,7 @@
   );
 </script>
 
-<ContactFormSection title="Related people">
+<ContactFormSection title="Related people" empty={!value.length}>
   {#each value as path (path)}
     {@const name =
       people.find(

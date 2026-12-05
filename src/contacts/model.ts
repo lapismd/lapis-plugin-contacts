@@ -1,3 +1,4 @@
+import type { DropTarget } from "./contact-selection";
 import { isMap, isNode, isScalar, parse, parseDocument, stringify } from "yaml";
 import {
   methodInfo,
@@ -209,6 +210,11 @@ export const pending = (contact: Contact) =>
   contact.followUps
     .filter((item) => !item.resolved)
     .sort((a, b) => a.due.localeCompare(b.due));
+/** Resolved follow-ups, most recently resolved first. */
+export const completed = (contact: Contact) =>
+  contact.followUps
+    .filter((item) => item.resolved)
+    .sort((a, b) => b.resolved!.localeCompare(a.resolved!));
 export const directionLabel = (direction: Direction) =>
   direction === "mine" ? "I owe a reply" : "Waiting on them";
 export function lastContact(contact: Contact, today: string) {
@@ -471,6 +477,77 @@ export class MemoryContacts {
       contact,
     );
   }
+  /** Changes an open follow-up's topic, direction or due date in place. */
+  edit(
+    contact: Contact,
+    id: string,
+    changes: Partial<Pick<FollowUp, "topic" | "direction" | "due">>,
+  ) {
+    const topic = changes.topic?.trim();
+    if (changes.topic !== undefined && !topic) throw Error("Enter a topic.");
+    if (changes.due !== undefined) epoch(changes.due);
+    this.put(
+      {
+        ...contact,
+        followUps: contact.followUps.map((item) =>
+          item.id === id && !item.resolved
+            ? {
+                ...item,
+                ...changes,
+                ...(topic !== undefined && { topic }),
+              }
+            : item,
+        ),
+      },
+      contact,
+    );
+  }
+  /**
+   * Adds contacts to Favourites or a group, as a sidebar drop does.
+   * Returns how many changed; ones already there are left untouched.
+   */
+  file(contacts: Contact[], target: DropTarget) {
+    let changed = 0;
+    for (const contact of contacts) {
+      const next =
+        target.kind === "favourites"
+          ? contact.favourite
+            ? null
+            : { ...contact, favourite: true }
+          : contact.groups.includes(target.group)
+            ? null
+            : { ...contact, groups: [...contact.groups, target.group] };
+      if (!next) continue;
+      this.save(next, contact);
+      changed++;
+    }
+    return changed;
+  }
+  /** Moves a resolved follow-up back to pending. */
+  reopen(contact: Contact, id: string) {
+    this.put(
+      {
+        ...contact,
+        followUps: contact.followUps.map((item) => {
+          if (item.id !== id || !item.resolved) return item;
+          const open = { ...item };
+          delete open.resolved;
+          return open;
+        }),
+      },
+      contact,
+    );
+  }
+  /** Deletes a follow-up outright, pending or resolved. */
+  remove(contact: Contact, id: string) {
+    this.put(
+      {
+        ...contact,
+        followUps: contact.followUps.filter((item) => item.id !== id),
+      },
+      contact,
+    );
+  }
   resolve(contact: Contact, id: string) {
     this.put(
       {
@@ -498,5 +575,9 @@ export type ContactsStore = Pick<
   | "replaceSource"
   | "log"
   | "open"
+  | "edit"
   | "resolve"
+  | "reopen"
+  | "remove"
+  | "file"
 >;

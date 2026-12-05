@@ -63,7 +63,7 @@ Requirements 001–013 and 019–022 cover the standalone scaffold and in-memory
 
 - Users can search and filter the directory, open a profile column, and inspect activity in the full-height right sidebar attached to the main toolbar outline.
 - Closing a profile restores the directory selection context and keyboard focus.
-- Contact editing, logging, follow-ups and settings operate on per-preview memory that resets on reload.
+- Contact editing, logging and follow-ups operate on per-preview memory that resets on reload.
 - Directory and profile scrollbars sit at their column borders while the contents retain their insets.
 
 ## LPC-REQ-007 — Profile header
@@ -83,7 +83,7 @@ Requirements 001–013 and 019–022 cover the standalone scaffold and in-memory
 
 ### Acceptance details
 
-- The page toolbar offers New contact, and the directory header vertically centers the list name on the left and the people count on the right.
+- The page toolbar offers New contact, and the directory header vertically centers the list name on the left and the people count on the right, followed by a filter-and-sort control.
 - Email and telephone links retain the surrounding text style at rest and on hover.
 - Read-only Markdown notes use the full profile content width and its background, with zero bottom padding.
 - Activity follow-up rows have inset rounded hover highlights, and timeline icons retain their square size as the rail narrows.
@@ -94,7 +94,7 @@ Requirements 001–013 and 019–022 cover the standalone scaffold and in-memory
 
 ### Acceptance details
 
-- Create, edit, log and settings forms keep Save and Cancel in a fixed column footer while their fields scroll.
+- Create, edit and log forms keep Save and Cancel in a fixed column footer while their fields scroll.
 - The CV form’s field rows and type chooser support adding, editing, reordering and removing labelled email addresses, phone numbers and HTTP(S) websites.
 - Saving writes ordered `emailAddresses`, `phoneNumbers` and `urls` lists for the populated methods.
 - Cancel restores the previous view and its stored values.
@@ -169,7 +169,7 @@ Requirements 001–013 and 019–022 cover the standalone scaffold and in-memory
 ### Acceptance details
 
 - A fresh installation uses `/contacts` and a seven-calendar-day reply interval.
-- The settings form persists valid folder and interval changes through the owning plugin.
+- The folder and interval are plugin settings: the owning plugin persists valid changes, and the Contacts view has no settings form of its own.
 - Changing the default interval preserves the due dates of existing follow-ups.
 - Advancing the local date refreshes last-contact and overdue labels when the directory is open or resumed.
 
@@ -192,6 +192,7 @@ Requirements 001–013 and 019–022 cover the standalone scaffold and in-memory
 
 - The packed artifact includes the runtime view, styles and resolvable runtime dependencies.
 - The first-party external manifest retains the `contacts` ID and defaults to disabled.
+- Registry source metadata supplies matching 256 × 256 transparent address-book icons for light and dark themes.
 - A clean consumer can install the package, enable it, open Contacts and reopen a saved contact after restart.
 
 ## LPC-REQ-019 — Extended contact profiles

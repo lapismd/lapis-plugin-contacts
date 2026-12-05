@@ -1,7 +1,6 @@
 <script lang="ts">
   import {
     Clock3,
-    Check,
     Mail,
     Phone,
     Link as LinkIcon,
@@ -9,6 +8,7 @@
     TextCursorInput,
     NotebookPen,
     CornerDownLeft,
+    ListChecks,
   } from "@lucide/svelte";
   import { MarkdownPreview } from "@lapismd/mira/preview";
   import ContactForm from "./ContactForm.svelte";
@@ -25,12 +25,13 @@
   };
   import {
     type Contact,
-    dueLabel,
-    directionLabel,
+    type FollowUp,
+    completed,
     pending,
     lastContact,
     timeline,
   } from "./model";
+  import FollowUpRow from "./FollowUpRow.svelte";
   let {
     people,
     contact,
@@ -39,6 +40,9 @@
     onfollowclose,
     onfollowsave,
     resolve,
+    reopen,
+    remove,
+    edit,
     onselect,
     follow,
   }: {
@@ -49,10 +53,23 @@
     onfollowclose: () => void;
     onfollowsave: () => void;
     resolve: (id: string) => void;
+    reopen: (id: string) => void;
+    remove: (id: string) => void;
+    edit: (
+      id: string,
+      changes: Partial<Pick<FollowUp, "topic" | "direction" | "due">>,
+    ) => void;
     onselect: (path: string) => void;
     follow: () => void;
   } = $props();
   const followId = $props.id();
+  /** The follow-up whose inline editor is open; one at a time. */
+  let editing = $state<string | null>(null);
+  let showCompleted = $state(false);
+  const done = $derived(completed(contact));
+  const completedLabel = $derived(
+    `${showCompleted ? "Hide" : "Show"} completed follow-ups`,
+  );
   const organization = $derived(primary(contact.organizations));
   const today = $derived(store.today);
   const open = $derived(pending(contact));
@@ -87,25 +104,48 @@
     </div>
   </div>
   <section>
-    <h3>
-      <CornerDownLeft /> Pending replies
-      <span class="count">{open.length}</span>
-    </h3>
-    {#each open as reply (reply.id)}<div class="reply">
-        <div>
-          <small>{directionLabel(reply.direction)}</small><strong
-            >{reply.topic}</strong
-          ><span class="due" class:late={reply.due < today}
-            >{dueLabel(reply.due, today)}</span
-          >
-        </div>
-        <button
-          class="action icon"
-          aria-label={"Resolve " + reply.topic}
-          title="Resolve follow-up"
-          onclick={() => resolve(reply.id)}><Check /></button
-        >
-      </div>{:else}<p class="muted">No pending replies.</p>{/each}
+    <div class="replies-header">
+      <h3>
+        <CornerDownLeft /> Pending replies
+        <span class="count">{open.length}</span>
+      </h3>
+      {#if done.length}<button
+        type="button"
+        class="action icon replies-completed-toggle"
+        aria-pressed={showCompleted}
+        title={completedLabel}
+        onclick={() => (showCompleted = !showCompleted)}
+        ><ListChecks aria-hidden="true" /><span class="visually-hidden"
+          >{completedLabel}
+        </span><span>{done.length}</span></button
+      >{/if}
+    </div>
+    {#snippet row(reply: FollowUp)}
+      <FollowUpRow
+        {reply}
+        {today}
+        open={editing === reply.id}
+        onopen={() => (editing = reply.id)}
+        onclose={() => (editing = null)}
+        onedit={(changes) => edit(reply.id, changes)}
+        onresolve={() => resolve(reply.id)}
+        onreopen={() => reopen(reply.id)}
+        onremove={() => {
+          if (editing === reply.id) editing = null;
+          remove(reply.id);
+        }}
+      />
+    {/snippet}
+    {#each open as reply (reply.id)}{@render row(
+        reply,
+      )}{:else}<p class="muted">No pending replies.</p>{/each}
+    <!-- Only offered while something is completed; reopening the last one
+         hides the list and its toggle together. -->
+    {#if showCompleted && done.length}
+      <div class="replies-completed" role="group" aria-label="Completed follow-ups">
+        {#each done as reply (reply.id)}{@render row(reply)}{/each}
+      </div>
+    {/if}
     <button
       class="text-action"
       onclick={follow}

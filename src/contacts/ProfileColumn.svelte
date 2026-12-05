@@ -4,11 +4,12 @@
   import { Button } from "@lapismd/design-core/shadcn/button";
   import {
     BookOpen,
+    ChevronRight,
     CodeXml,
     Eye,
     Star,
     Undo2,
-    UserRoundPen,
+    Pencil,
     X,
   } from "@lucide/svelte";
   import type {
@@ -36,6 +37,7 @@
     onfollow,
     onclose,
     onselect,
+    onrevealpath,
   }: {
     people: Contact[];
     contact: Contact;
@@ -52,7 +54,17 @@
     onfollow: () => void;
     onclose: () => void;
     onselect: (path: string) => void;
+    /** Reveals a vault folder in the host's file explorer. */
+    onrevealpath?: (path: string) => void;
   } = $props();
+  // Folder crumbs then the file name, as lapis-notes builds view headers.
+  const pathParts = $derived(contact.path.split("/").filter(Boolean));
+  const folders = $derived(
+    pathParts.slice(0, -1).map((label, index) => ({
+      label,
+      path: pathParts.slice(0, index + 1).join("/"),
+    })),
+  );
 
   let draft = $state<{ initial: string; value: string; error: string } | null>(
     null,
@@ -61,7 +73,7 @@
   const switchLabel = $derived(
     editorMode === "live-preview" ? "Use Markdown source" : "Use live preview",
   );
-  let modeButton = $state<HTMLButtonElement | null>(null);
+  let detailsButton = $state<HTMLButtonElement | null>(null);
   const dirty = $derived(draft !== null && draft.value !== draft.initial);
   const readingMarkdown = $derived(
     markdownOpen && !!draft && !activeForm && !followOpen,
@@ -132,7 +144,7 @@
             draft = null;
             markdownOpen = false;
             await tick();
-            modeButton?.focus();
+            detailsButton?.focus();
           }}
         >
           <Undo2 aria-hidden="true" />
@@ -141,6 +153,7 @@
       <Button
         variant="ghost"
         size="icon-sm"
+        bind:ref={detailsButton}
         aria-label={detailsLabel}
         title={detailsLabel}
         onclick={() => {
@@ -152,7 +165,7 @@
       >
         {#if activeForm === "edit"}<BookOpen
             aria-hidden="true"
-          />{:else}<UserRoundPen aria-hidden="true" />{/if}
+          />{:else}<Pencil aria-hidden="true" />{/if}
       </Button>
       {#if readingMarkdown}
         <Button
@@ -169,18 +182,20 @@
             />{:else}<Eye aria-hidden="true" />{/if}
         </Button>
       {/if}
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        bind:ref={modeButton}
-        aria-label={modeLabel}
-        title={modeLabel}
-        onclick={toggleMarkdown}
-      >
-        {#if readingMarkdown}<BookOpen aria-hidden="true" />{:else}<CodeXml
-            aria-hidden="true"
-          />{/if}
-      </Button>
+      {#if readingMarkdown || activeForm === "edit"}
+        <!-- Raw Markdown is an editing tool: offer it from the edit screen. -->
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label={modeLabel}
+          title={modeLabel}
+          onclick={toggleMarkdown}
+        >
+          {#if readingMarkdown}<BookOpen aria-hidden="true" />{:else}<Pencil
+              aria-hidden="true"
+            />{/if}
+        </Button>
+      {/if}
       <Button
         variant="ghost"
         size="icon-sm"
@@ -198,7 +213,25 @@
     <div class="profile-content">
       {#if readingMarkdown && draft}
         <section class="raw-contact" aria-label="Contact Markdown editor">
-          <h2>{contact.path}</h2>
+          <h2 class="visually-hidden">Markdown source</h2>
+          <nav class="raw-contact-path" aria-label="File path">
+            <ol>
+              {#each folders as folder (folder.path)}
+                <li>
+                  <button
+                    type="button"
+                    title={`Reveal ${folder.path} in file explorer`}
+                    onclick={() => onrevealpath?.(folder.path)}
+                    >{folder.label}</button
+                  >
+                </li>
+                <li class="raw-contact-path-separator" aria-hidden="true">
+                  <ChevronRight />
+                </li>
+              {/each}
+              <li aria-current="page">{pathParts.at(-1)}</li>
+            </ol>
+          </nav>
           {#if draft.error}<p role="alert">{draft.error}</p>{/if}
           {#await import("./ContactMarkdownEditor.svelte") then module}
             <module.default
@@ -227,6 +260,18 @@
           follow={onfollow}
           resolve={(id) => {
             store.resolve(contact, id);
+            onchange();
+          }}
+          edit={(id, changes) => {
+            store.edit(contact, id, changes);
+            onchange();
+          }}
+          reopen={(id) => {
+            store.reopen(contact, id);
+            onchange();
+          }}
+          remove={(id) => {
+            store.remove(contact, id);
             onchange();
           }}
         />
