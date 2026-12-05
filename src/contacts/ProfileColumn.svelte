@@ -89,7 +89,19 @@
         : "Preview contact",
   );
 
-  function toggleMarkdown() {
+  // Failed vault writes leave the saved contact untouched; say so near the action.
+  let actionError = $state("");
+  async function apply(action: () => unknown) {
+    actionError = "";
+    try {
+      await action();
+      onchange();
+    } catch (e) {
+      actionError = e instanceof Error ? e.message : String(e);
+    }
+  }
+
+  async function toggleMarkdown() {
     if (!readingMarkdown || !draft) {
       onshowprofile();
       if (!draft || !dirty) {
@@ -102,7 +114,7 @@
     }
     try {
       if (dirty) {
-        store.replaceSource(contact.path, draft.value, draft.initial);
+        await store.replaceSource(contact.path, draft.value, draft.initial);
         onchange();
       }
     } catch (e) {
@@ -125,10 +137,13 @@
           aria-label="Favourite"
           title="Favourite"
           aria-pressed={contact.favourite}
-          onclick={() => {
-            store.save({ ...contact, favourite: !contact.favourite }, contact);
-            onchange();
-          }}
+          onclick={() =>
+            apply(() =>
+              store.save(
+                { ...contact, favourite: !contact.favourite },
+                contact,
+              ),
+            )}
           ><Star
             aria-hidden="true"
             fill={contact.favourite ? "currentColor" : "none"}
@@ -243,6 +258,9 @@
           {/await}
         </section>
       {:else}
+        {#if actionError}<p role="alert">
+            {actionError}
+          </p>{/if}
         <Profile
           {people}
           {onselect}
@@ -258,22 +276,14 @@
             onfollowsave();
           }}
           follow={onfollow}
-          resolve={(id) => {
-            store.resolve(contact, id);
-            onchange();
-          }}
-          edit={(id, changes) => {
-            store.edit(contact, id, changes);
-            onchange();
-          }}
-          reopen={(id) => {
-            store.reopen(contact, id);
-            onchange();
-          }}
-          remove={(id) => {
-            store.remove(contact, id);
-            onchange();
-          }}
+          resolve={(id) =>
+            apply(() => store.resolve(contact, id))}
+          edit={(id, changes) =>
+            apply(() => store.edit(contact, id, changes))}
+          reopen={(id) =>
+            apply(() => store.reopen(contact, id))}
+          remove={(id) =>
+            apply(() => store.remove(contact, id))}
         />
       {/if}
     </div>

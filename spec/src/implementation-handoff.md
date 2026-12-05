@@ -1,6 +1,6 @@
 # Implementation handoff
 
-**Frontend approval is pending.** Run `pnpm storybook` and review the Directory story on port 7047 before starting runtime wiring. The preview was merged at `8cb6ea61`. Its CI run passed the model tests, Storybook interactions and accessibility checks, package checks and static preview smoke. [Preview PR](https://github.com/lapismd/lapis-plugin-contacts/pull/5) · [CI run](https://github.com/lapismd/lapis-plugin-contacts/actions/runs/47559846337)
+**Runtime wiring has started.** `ContactsPlugin` registers the Contacts view, open command, ribbon icon and settings tab, and `VaultContacts` reads and writes the configured vault folder. Run `pnpm storybook` to review the frontend on port 7047. The preview was merged at `8cb6ea61`. Its CI run passed the model tests, Storybook interactions and accessibility checks, package checks and static preview smoke. [Preview PR](https://github.com/lapismd/lapis-plugin-contacts/pull/5) · [CI run](https://github.com/lapismd/lapis-plugin-contacts/actions/runs/47559846337)
 
 ## Where the preview ends
 
@@ -8,7 +8,7 @@
 | ------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `src/lib/index.ts` and `manifest.json`                                               | The exported class and disabled-by-default manifest identify the plugin as `contacts`. Its `onload()` is empty.                                                                               |
 | `src/contacts/model.ts` and `contact-methods.ts`                                     | The parser, serializer, date helpers and labelled contact methods work. `ContactsStore` currently takes its synchronous contract from `MemoryContacts`, which writes to a map.                |
-| `src/contacts/ContactsShell.svelte`, `ContactForm.svelte` and `ProfileColumn.svelte` | The shell and editors already drive the directory, groups, profile and follow-ups. Callers currently treat a returned store mutation as a completed save.                           |
+| `src/contacts/ContactsShell.svelte`, `ContactForm.svelte` and `ProfileColumn.svelte` | The shell and editors already drive the directory, groups, profile and follow-ups. Callers currently treat a returned store mutation as a completed save.                                     |
 | `src/preview/Review.svelte`, `fixtures.ts` and `markdown-session.ts`                 | Each story owns sample files and a fixed clock. Markdown editing loads the real Markdown plugin on a temporary App built from a snapshot of those files. Reloading the story resets the data. |
 
 The Contact details type chooser uses Design Core’s `AddSectionChooser`. Its published options accept `value` and `label`. Icons for these choices are pending a public option-icon or rendering slot in Design Core.

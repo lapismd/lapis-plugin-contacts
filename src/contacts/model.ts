@@ -264,11 +264,14 @@ export class MemoryContacts {
   readonly files: Map<string, string>;
   folder = "contacts";
   interval = 7;
-  constructor(
-    seed: Record<string, string>,
-    readonly today: string,
-  ) {
+  private readonly clock: () => string;
+  constructor(seed: Record<string, string>, today: string | (() => string)) {
     this.files = new Map(Object.entries(seed));
+    this.clock = typeof today === "function" ? today : () => today;
+  }
+  /** The current calendar date, evaluated on every read so deadlines roll over. */
+  get today(): string {
+    return this.clock();
   }
   list() {
     return [...this.files]
@@ -563,21 +566,36 @@ export class MemoryContacts {
   }
 }
 
-export type ContactsStore = Pick<
-  MemoryContacts,
-  | "today"
-  | "folder"
-  | "interval"
-  | "list"
-  | "configure"
-  | "save"
-  | "source"
-  | "replaceSource"
-  | "log"
-  | "open"
-  | "edit"
-  | "resolve"
-  | "reopen"
-  | "remove"
-  | "file"
->;
+type Maybe<T> = T | Promise<T>;
+/**
+ * The contract the shell drives. Reads are synchronous against the store's
+ * current view; mutations may resolve asynchronously once the backing vault
+ * has accepted them, so callers await them before reporting success.
+ */
+export interface ContactsStore {
+  readonly today: string;
+  readonly folder: string;
+  readonly interval: number;
+  list(): Contact[];
+  source(path: string): string;
+  save(profile: Profile, existing?: Contact): Maybe<string>;
+  replaceSource(path: string, source: string, expected: string): Maybe<void>;
+  log(contact: Contact, interaction: Interaction): Maybe<void>;
+  open(
+    contact: Contact,
+    topic: string,
+    direction: Direction,
+    due?: string,
+  ): Maybe<void>;
+  edit(
+    contact: Contact,
+    id: string,
+    changes: Partial<Pick<FollowUp, "topic" | "direction" | "due">>,
+  ): Maybe<void>;
+  resolve(contact: Contact, id: string): Maybe<void>;
+  reopen(contact: Contact, id: string): Maybe<void>;
+  remove(contact: Contact, id: string): Maybe<void>;
+  file(contacts: Contact[], target: DropTarget): Maybe<number>;
+  /** Called when contacts change outside the shell's own mutations. */
+  subscribe?(listener: () => void): () => void;
+}

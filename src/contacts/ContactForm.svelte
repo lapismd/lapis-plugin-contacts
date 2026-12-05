@@ -162,7 +162,7 @@
         });
     }
   });
-  function submit(event: SubmitEvent) {
+  async function submit(event: SubmitEvent) {
     event.preventDefault();
     const data = new FormData(event.currentTarget as HTMLFormElement);
     const field = (key: string) => String(data.get(key) ?? "");
@@ -183,7 +183,7 @@
         const names = keepUnnamed
           ? []
           : editedNames(original?.names ?? [], name, parts);
-        path = store.save(
+        path = await store.save(
           {
             ...blankProfile(),
             name: fullName(primary(names)) || name,
@@ -211,13 +211,13 @@
           throw Error("Choose a contact date on or before today.");
       }
       if (kind === "log" && contact)
-        store.log(contact, {
+        await store.log(contact, {
           date: field("date"),
           channel: field("channel"),
           note: field("note").trim(),
         });
       if (kind === "follow" && contact)
-        store.open(contact, field("topic"), direction, due);
+        await store.open(contact, field("topic"), direction, due);
 
       ondone(path);
     } catch (e) {

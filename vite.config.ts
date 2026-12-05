@@ -12,7 +12,20 @@ export default defineConfig({
         test: {
           name: "unit",
           environment: "node",
-          include: ["src/**/*.test.ts", "scripts/**/*.test.mjs"],
+          include: ["src/contacts/**/*.test.ts", "scripts/**/*.test.mjs"],
+        },
+      },
+      {
+        // Runs the real Lapis App and vault, so the host package is compiled by Vite.
+        extends: true,
+        plugins: [svelte({ preprocess: vitePreprocess() })],
+        test: {
+          name: "runtime",
+          environment: "node",
+          include: ["src/lib/**/*.test.ts"],
+          server: {
+            deps: { inline: true },
+          },
         },
       },
       {

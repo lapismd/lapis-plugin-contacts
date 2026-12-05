@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { tick, untrack } from "svelte";
+  import { onMount, tick, untrack } from "svelte";
   import { AppShell, AppShellController } from "@lapismd/design-core/shell";
   import * as ColumnCanvas from "@lapismd/design-core/shadcn/column-canvas";
   import { TagList } from "@lapismd/design-core/shadcn/tag-list";
@@ -134,6 +134,8 @@
     search = "";
     searchInput?.focus();
   }
+  // Refresh when the store reports changes made outside this shell.
+  onMount(() => store.subscribe?.(() => revision++));
   const contacts = $derived.by(() => {
     void revision;
     return store.list();
@@ -263,9 +265,15 @@
     press = null;
     drag = null;
   }
-  function fileContacts(paths: string[], target: DropTarget) {
+  async function fileContacts(paths: string[], target: DropTarget) {
     const people = contacts.filter((c) => paths.includes(c.path));
-    const changed = store.file(people, target);
+    let changed: number;
+    try {
+      changed = await store.file(people, target);
+    } catch (e) {
+      announcement = e instanceof Error ? e.message : String(e);
+      return;
+    }
     revision++;
     const where =
       target.kind === "favourites" ? "Favourites" : target.group;

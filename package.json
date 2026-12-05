@@ -31,7 +31,7 @@
     "build": "tsc -p tsconfig.build.json",
     "check": "pnpm check:app-ownership && svelte-check --tsconfig ./tsconfig.app.json --fail-on-warnings",
     "check:app-ownership": "node scripts/check-app-ownership.mjs",
-    "test": "vitest run --project unit",
+    "test": "vitest run --project unit --project runtime",
     "test:storybook": "vitest run --project storybook",
     "build-storybook": "storybook build --disable-telemetry",
     "storybook": "storybook dev --port 7047 --exact-port --no-open --disable-telemetry",
