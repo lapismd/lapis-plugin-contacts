@@ -1,7 +1,5 @@
 <script lang="ts">
   import {
-    Star,
-    Pencil,
     Clock3,
     Check,
     Mail,
@@ -23,17 +21,11 @@
   let {
     contact,
     today,
-    edit,
-    editRaw,
-    favourite,
     resolve,
     follow,
   }: {
     contact: Contact;
     today: string;
-    edit: () => void;
-    editRaw: () => void;
-    favourite: () => void;
     resolve: (id: string) => void;
     follow: () => void;
   } = $props();
@@ -44,24 +36,20 @@
 <div class="profile">
   <header class="identity">
     <Avatar name={contact.name} large />
-    <div class="identity-actions">
-      <button
-        class="action icon"
-        aria-label="Favourite"
-        aria-pressed={contact.favourite}
-        onclick={favourite}
-        ><Star fill={contact.favourite ? "currentColor" : "none"} /></button
-      ><button class="action" onclick={edit}><Pencil /> Edit</button>
-      <button class="action" onclick={editRaw}>Edit Markdown</button>
+    <div class="identity-text">
+      <h2>{contact.name}</h2>
+      {#if contact.role || contact.organisation}
+        <p class="subtitle">
+          {[contact.role, contact.organisation].filter(Boolean).join(" · ")}
+        </p>
+      {/if}
     </div>
+    {#if contact.groups.length}
+      <div class="tags">
+        {#each contact.groups as group}<span>{group}</span>{/each}
+      </div>
+    {/if}
   </header>
-  <h2>{contact.name}</h2>
-  {#if contact.role || contact.organisation}<p class="subtitle">
-      {[contact.role, contact.organisation].filter(Boolean).join(" · ")}
-    </p>{/if}
-  <div class="tags">
-    {#each contact.groups as group}<span>{group}</span>{/each}
-  </div>
   <div class="last">
     <Clock3 />
     <div>

@@ -61,3 +61,14 @@
 - Closing a profile restores the directory selection context and keyboard focus.
 - Contact editing, logging, follow-ups and settings operate on per-preview memory that resets on reload.
 - The directory scrollbar sits at the column border while row content retains its inset.
+
+## LPC-REQ-007 — Profile header
+
+**Requirement.** The profile MUST place its icon-only actions in the column header and group the contact's identity beside the avatar.
+
+### Acceptance details
+
+- The name and subtitle appear to the right of the avatar with group tags on a separate row below.
+- The header provides labelled icons for favourite, contact details, Markdown mode and closing the profile.
+- The pencil opens Markdown source and the open book returns to the profile after saving valid edits.
+- Discarding a draft returns to the profile without changing the stored file.

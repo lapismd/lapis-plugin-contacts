@@ -49,15 +49,15 @@ try {
   const raw = p.getByRole("region", { name: "Raw contact Markdown" }),
     editor = raw.getByRole("textbox");
   await editor.fill("---\nname: Invalid\ngroups: nope\n---\nTest");
-  await raw.getByRole("button", { name: "Save Markdown" }).click();
+  await p.getByRole("button", { name: "Save Markdown and preview" }).click();
   await raw.getByRole("alert").waitFor();
-  await raw.getByRole("button", { name: "Cancel" }).click();
+  await p.getByRole("button", { name: "Discard Markdown changes" }).click();
   await p.getByRole("heading", { name: "Amara Okafor" }).waitFor();
   await p.getByRole("button", { name: "Edit Markdown" }).click();
   await editor.fill(
     "---\nname: Rowan Lee\ngroups: [Studio]\n---\n**New notes**",
   );
-  await raw.getByRole("button", { name: "Save Markdown" }).click();
+  await p.getByRole("button", { name: "Save Markdown and preview" }).click();
   await p.getByRole("heading", { name: "Rowan Lee" }).waitFor();
   await p.locator(".notes strong", { hasText: "New notes" }).waitFor();
   await p.reload();
