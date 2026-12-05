@@ -9,3 +9,4 @@
 | LPC-REQ-005 | Implemented | Attached Activity, Compact Navigation and Narrow Profile stories |
 | LPC-REQ-006 | Implemented | Profile, Raw Markdown and Contact Authoring stories, static preview smoke and Markdown model tests |
 | LPC-REQ-007 | Implemented | Profile and Raw Markdown stories and static preview smoke |
+| LPC-REQ-008 | Implemented | New Directory, Directory and Profile stories and static preview smoke |

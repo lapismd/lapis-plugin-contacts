@@ -84,11 +84,25 @@
     {#if contact.email || contact.phone || contact.organisation}<dl>
         {#if contact.email}<div>
             <dt><Mail /> Email</dt>
-            <dd>{contact.email}</dd>
+            <dd>
+              <a
+                href={"mailto:" +
+                  encodeURIComponent(contact.email.trim()).replaceAll(
+                    "%40",
+                    "@",
+                  )}>{contact.email}</a
+              >
+            </dd>
           </div>{/if}
         {#if contact.phone}<div>
             <dt><Phone /> Phone</dt>
-            <dd>{contact.phone}</dd>
+            <dd>
+              <a
+                href={"tel:" +
+                  contact.phone.replace(/[\s().-]/g, "").replaceAll("#", "%23")}
+                >{contact.phone}</a
+              >
+            </dd>
           </div>{/if}
         {#if contact.organisation}<div>
             <dt><Building2 /> Organisation</dt>
