@@ -12,3 +12,4 @@
 | LPC-REQ-008 | Implemented | New Directory, Directory and Profile stories and static preview smoke |
 | LPC-REQ-009 | Implemented | Contact Methods, Edit Contact, Follow Up, Daily Workflow, New Directory and Raw Markdown stories, model tests and mobile static smoke |
 | LPC-REQ-010 | Implemented | Directory Navigation story |
+| LPC-REQ-011 | Implemented | Edit Contact story |

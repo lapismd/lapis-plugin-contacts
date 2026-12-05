@@ -35,7 +35,11 @@
   {#each methodKinds as kind}
     {@const info = methodInfo[kind]}
     {#each methods[kind] as entry, index (entry)}
-      <div role="group" aria-label={`${info.name} ${index + 1}`}>
+      <div
+        class="contact-method-entry"
+        role="group"
+        aria-label={`${info.name} ${index + 1}`}
+      >
         <EntryActions
           {index}
           total={methods[kind].length}

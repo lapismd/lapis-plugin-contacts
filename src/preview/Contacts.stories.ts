@@ -412,6 +412,42 @@ export const EditContact: Story = {
       .getBoundingClientRect();
     await expect(groupBox.left).toBe(nameField.getBoundingClientRect().left);
     await expect(groupBox.right).toBe(nameField.getBoundingClientRect().right);
+    const method = within(d.getByRole("group", { name: "Email 2" }));
+    const fields = [
+      method.getByRole("textbox", { name: "Email" }),
+      method.getByRole("textbox", { name: "Label" }),
+    ];
+    const entry = fields[0].closest('[data-ui-component="entry-actions"]')!;
+    const colorSample = new OffscreenCanvas(1, 1).getContext("2d")!;
+    const alpha = (color: string) => {
+      colorSample.clearRect(0, 0, 1, 1);
+      colorSample.fillStyle = color;
+      colorSample.fillRect(0, 0, 1, 1);
+      return colorSample.getImageData(0, 0, 1, 1).data[3];
+    };
+    const positions = fields.map((field) =>
+      field.getBoundingClientRect().toJSON(),
+    );
+    for (const field of fields) {
+      await userEvent.click(field);
+      const control = field.parentElement!;
+      const highlight = getComputedStyle(control, "::before");
+      await expect(highlight.content).not.toBe("none");
+      await expect(alpha(highlight.backgroundColor)).toBeGreaterThan(0);
+      await Promise.all(
+        entry.getAnimations().map((animation) => animation.finished),
+      );
+      await expect(alpha(getComputedStyle(entry).backgroundColor)).toBe(0);
+      await expect(parseFloat(highlight.left)).toBeLessThan(0);
+      await expect(parseFloat(highlight.right)).toBeLessThan(0);
+      const other = fields.find((input) => input !== field)!;
+      await expect(
+        getComputedStyle(other.parentElement!, "::before").content,
+      ).toBe("none");
+      await expect(
+        fields.map((input) => input.getBoundingClientRect().toJSON()),
+      ).toEqual(positions);
+    }
     const composer = d.getByRole("group", { name: "Notes composer" });
     const body = composer.querySelector(
       '[data-ui-component="ai-chat-composer"] > [data-ui-part="body"]',
@@ -448,7 +484,9 @@ export const RawMarkdown: Story = {
       await expect(button).toHaveAttribute("title", label);
     }
     const toggle = header.getByRole("button", { name: "Edit Markdown" });
-    await expect(toggle.querySelector("svg.lucide-pencil")).toBeInTheDocument();
+    await expect(
+      toggle.querySelector("svg.lucide-code-xml"),
+    ).toBeInTheDocument();
     await userEvent.click(toggle);
     const preview = header.getByRole("button", { name: "Preview contact" });
     await expect(

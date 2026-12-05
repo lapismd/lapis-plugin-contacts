@@ -606,6 +606,23 @@ dl > div {
   font-size: 0.75rem;
   font-weight: 600;
 }
+.contact-method-entry {
+  /* Entry actions span both fields. Each nested form draws its own focus. */
+  --ui-form-accent: transparent;
+}
+.contact-method-entry .cv-form-field-control:has(> input:focus) {
+  position: relative;
+  isolation: isolate;
+}
+.contact-method-entry .cv-form-field-control:has(> input:focus)::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -0.15rem -0.375rem;
+  border-radius: 0.25rem;
+  background: var(--ui-form-active-line);
+  pointer-events: none;
+}
 .contact-form select {
   width: 100%;
   color: var(--ui-form-foreground);

@@ -72,7 +72,7 @@
 
 - The column title follows the selected contact’s name, with the profile name and subtitle beside the avatar and group tags below.
 - The header provides labelled icons for favourite, contact details, Markdown mode and closing the profile.
-- The pencil opens Markdown source and the open book returns to the profile after saving valid edits.
+- The source-code icon opens Markdown source and the open book returns to the profile after saving valid edits.
 - Discarding a draft returns to the profile without changing the stored file.
 
 ## LPC-REQ-008 — Directory and profile presentation
@@ -106,3 +106,12 @@
 - Focusing the search input leaves its interior free of a focus ring.
 - A trailing clear button appears only while the query contains text.
 - Clearing returns focus to the input and restores the active filter’s results.
+
+## LPC-REQ-011 — Contact input focus
+
+**Requirement.** The contact detail editor MUST highlight the individual focused input.
+
+### Acceptance details
+
+- Focus on an email, phone, URL or label leaves neighbouring fields unhighlighted.
+- The highlight extends beyond the input on both inline edges without shifting the text or field layout.

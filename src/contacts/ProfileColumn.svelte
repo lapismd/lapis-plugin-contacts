@@ -4,7 +4,7 @@
   import { Button } from "@lapismd/design-core/shadcn/button";
   import {
     BookOpen,
-    Pencil,
+    CodeXml,
     Star,
     Undo2,
     UserRoundPen,
@@ -117,7 +117,7 @@
         title={modeLabel}
         onclick={toggleMarkdown}
       >
-        {#if draft}<BookOpen aria-hidden="true" />{:else}<Pencil
+        {#if draft}<BookOpen aria-hidden="true" />{:else}<CodeXml
             aria-hidden="true"
           />{/if}
       </Button>
