@@ -83,7 +83,7 @@
 
 - The page toolbar offers New contact while the directory column header displays the active list name and people count.
 - Email and telephone links retain the surrounding text style at rest and on hover.
-- Read-only Markdown notes render against the profile background.
+- Read-only Markdown notes use the full profile content width and its background, with zero bottom padding.
 - Activity follow-up rows have rounded hover highlights with a gap on each side of the separator.
 
 ## LPC-REQ-009 — Inline forms and optional contact details

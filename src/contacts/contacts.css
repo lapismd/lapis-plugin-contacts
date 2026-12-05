@@ -506,6 +506,11 @@ dl > div {
   --mira-preview-background: transparent;
   overflow-wrap: anywhere;
 }
+.notes .contact-notes-preview {
+  --file-line-width: 100%;
+  --mira-preview-padding: 0;
+  --mira-preview-bottom-padding: 0;
+}
 .activity {
   padding: 0.1rem 0.8rem 0.9rem;
 }

@@ -56,6 +56,17 @@ export const Profile: Story = {
       /Send the revised research outline/,
     );
     const reader = notes.closest(".mira-markdown-preview")!;
+    const notesSection = reader.closest("section")!;
+    const heading = within(notesSection).getByRole("heading", {
+      name: "Notes",
+    });
+    const content = notes.getBoundingClientRect();
+    const surface = reader.getBoundingClientRect();
+    await expect(
+      Math.abs(content.left - heading.getBoundingClientRect().left),
+    ).toBeLessThan(1);
+    await expect(Math.abs(content.right - surface.right)).toBeLessThan(1);
+    await expect(Math.abs(surface.bottom - content.bottom)).toBeLessThan(1);
     await expect({
       scrollbarAtEdge:
         column.getBoundingClientRect().right -

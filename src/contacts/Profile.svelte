@@ -108,6 +108,7 @@
     <h3><NotebookPen /> Notes</h3>
     {#if contact.notes.trim()}<div class="notes">
         <MarkdownPreview
+          class="contact-notes-preview"
           value={contact.notes}
           sourcePath={contact.path}
           htmlPolicy="safe"
