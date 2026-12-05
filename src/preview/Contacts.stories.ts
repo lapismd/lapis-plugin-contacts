@@ -12,9 +12,19 @@ const initialPath = "contacts/amara-okafor.md";
 export const Directory: Story = {
   play: async ({ canvasElement }) => {
     const c = within(canvasElement);
+    const title = c.getByRole("heading", { name: "All contacts" });
+    await expect(title).toBeVisible();
+    const header = title.closest("header")!;
+    const bounds = header.getBoundingClientRect();
+    const count = within(header).getByText("8 people").getBoundingClientRect();
+    const titleInset = title.getBoundingClientRect().left - bounds.left;
     await expect(
-      c.getByRole("heading", { name: "All contacts" }),
-    ).toBeVisible();
+      Math.abs(bounds.right - count.right - titleInset),
+    ).toBeLessThan(1);
+    const headerCenter = bounds.top + bounds.height / 2;
+    await expect(
+      Math.abs(count.top + count.height / 2 - headerCenter),
+    ).toBeLessThan(1);
     await expect(c.getAllByRole("button", { name: /^Open / })).toHaveLength(8);
   },
 };

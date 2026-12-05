@@ -279,9 +279,8 @@
   color: var(--accent-ink);
   border: 0;
 }
-.contacts-canvas .directory-header {
-  justify-content: flex-start;
-  gap: 0.6rem;
+.directory-header {
+  --ui-column-canvas-header-padding-inline-end: var(--ui-column-canvas-padding);
 }
 .directory-header h1 {
   display: flex;
