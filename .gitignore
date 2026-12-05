@@ -1,0 +1,17 @@
+node_modules/
+dist/
+storybook-static/
+spec/book/
+spec/.generated/
+.qmd/*.sqlite*
+.cache/
+.local/
+.svelte-kit/
+coverage/
+.env*
+!.env.example
+AGENTS.override.md
+.cursor/
+*.tgz
+*.tsbuildinfo
+.DS_Store
