@@ -7,18 +7,21 @@ import { mkdirSync } from "node:fs";
 mkdirSync(".local/visual-delta/artifacts", { recursive: true });
 const config: StorybookConfig = {
   framework: "@storybook/svelte-vite",
-  stories: ["../src/**/*.stories.ts"],
+  stories: ["../stories/**/*.mdx", "../src/**/*.stories.ts"],
   addons: [
     {
       name: "@lapismd/storybook-addon-visual-delta",
       options: {
         visualDelta: {
           snapshotDir: ".local/visual-delta/artifacts",
+          // The addon only supplies the capture hook for registry media. No
+          // baselines are read or written, and no CI lane compares images.
           readOnly: true,
           affectedTests: false,
         },
       },
     },
+    "@storybook/addon-docs",
     "@storybook/addon-themes",
     "@storybook/addon-a11y",
     "@storybook/addon-vitest",

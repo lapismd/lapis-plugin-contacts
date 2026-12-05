@@ -69,6 +69,7 @@
     "@lapismd/storybook-addon-visual-delta": "0.1.5",
     "@lucide/svelte": "^0.523.0",
     "@storybook/addon-a11y": "10.6.5",
+    "@storybook/addon-docs": "10.6.5",
     "@storybook/addon-themes": "10.6.5",
     "@storybook/addon-vitest": "10.6.5",
     "@storybook/svelte-vite": "10.6.5",

@@ -270,3 +270,13 @@ Requirements 001–013 and 019–022 cover the standalone scaffold and in-memory
 - Each story renders Contacts in the Lapis workspace shell with fictional review data and the fixed review date.
 - `pnpm registry:media:capture` writes preview, full, light and dark WebP files under `registry-assets/`, and `pnpm registry:media:check` fails when any committed file is stale.
 - Capturing never changes Visual Delta baselines.
+
+## LPC-REQ-026 — Storybook specification
+
+**Requirement.** The package Storybook MUST publish this specification beside the stories and MUST NOT run visual baseline comparison.
+
+### Acceptance details
+
+- The Docs addon renders the specification, verification matrix and implementation handoff under `Specification`.
+- Tag and group chip fields in the contact form fill the field column, aligned with the other inputs.
+- The Visual Delta addon runs read-only for registry capture only; no CI lane compares or writes baselines.

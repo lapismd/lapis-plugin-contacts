@@ -519,7 +519,9 @@ dl > div {
 .reply strong {
   font-size: 0.81rem;
 }
-.reply-swipe + .reply-swipe {
+/* The divider sits on the square inner row: on the rounded swipe root it
+   curved into an arc at both ends. */
+.reply-swipe + .reply-swipe .reply {
   border-top: 1px solid var(--line);
 }
 .reply {
@@ -1258,4 +1260,10 @@ dl > div {
 }
 .contacts-canvas .directory-header [data-ui-part="column-header-actions"] {
   margin-inline-start: 0.25rem;
+}
+
+/* Tags and Groups fill the field column like the other inputs, rather than
+   shrinking to their chips. */
+.contact-form .cv-form-field-control > .chip-autocomplete {
+  width: 100%;
 }
