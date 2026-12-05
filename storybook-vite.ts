@@ -8,6 +8,9 @@ export const browserDependencies = {
     "@lapis-notes/api",
     "@lapis-notes/ui",
     "@lapis-notes/markdown",
+    "@lapis-notes/workspace",
+    "@lapis-notes/file-explorer",
+    "@lapis-notes/search",
   ],
   include: [
     "@lapis-notes/api > @iconify/utils",

@@ -63,6 +63,7 @@ export class ContactsView extends View {
       target: this.containerEl,
       props: {
         store: this.store,
+        embedded: true,
         openMarkdownSession: hostMarkdownSession(app),
         readVaultTags: hostVaultTags(app),
         revealPath: (path: string) =>

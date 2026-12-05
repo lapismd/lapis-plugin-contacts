@@ -74,6 +74,7 @@
     readVaultTags,
     initialPath = "",
     compact = false,
+    embedded = false,
     revealPath,
   }: {
     store: ContactsStore;
@@ -81,6 +82,8 @@
     readVaultTags: () => Promise<string[]>;
     initialPath?: string;
     compact?: boolean;
+    /** True inside a host workspace, which already provides the page's main landmark. */
+    embedded?: boolean;
     /**
      * Reveals a vault folder in the file explorer. In Lapis this runs the
      * `lapis-file-explorer:reveal-path` command with the folder path.
@@ -574,6 +577,7 @@
         {/if}
       </AppShell.Toolbar>
       <AppShell.Body
+        element={embedded ? "section" : "main"}
         layout="regions"
         label="Contacts workspace"
         class="contacts-body"

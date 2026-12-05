@@ -248,3 +248,14 @@ Requirements 001–013 and 019–022 cover the standalone scaffold and in-memory
 - Field masks preserve omitted data and unedited sources during partial reads and writes.
 - Repeated imports and updates preserve the local ID, related-person references, interactions, follow-ups, tags, groups, notes and address date ranges.
 - Photo upload, group membership, deletion, initial and incremental sync require adapter acceptance against the People API.
+
+## LPC-REQ-024 — Workspace shell review
+
+**Requirement.** The package Storybook MUST show Contacts inside the complete Lapis workspace shell, loaded through the plugin's public entry point.
+
+### Acceptance details
+
+- `Plugins/Contacts/Shell` boots a real Lapis App over an in-memory vault, enables `ContactsPlugin` as a first-party external plugin and renders the workspace shell with Explorer, tabs and the registered Contacts view.
+- Opening a profile and changing a favourite writes the contact's Markdown file in that vault and preserves untouched frontmatter and notes.
+- Files created or deleted in the vault appear in and leave the directory without reloading.
+- Disabling and re-enabling the plugin leaves exactly one open command, and the embedded directory adds no second main landmark.
