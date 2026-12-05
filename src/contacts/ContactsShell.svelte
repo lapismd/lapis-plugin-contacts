@@ -75,6 +75,9 @@
     initialPath = "",
     compact = false,
     embedded = false,
+    startFilter = "all",
+    startSort,
+    startActivityOpen = true,
     revealPath,
   }: {
     store: ContactsStore;
@@ -84,6 +87,12 @@
     compact?: boolean;
     /** True inside a host workspace, which already provides the page's main landmark. */
     embedded?: boolean;
+    /** The list shown first, from the plugin's default list setting. */
+    startFilter?: string;
+    /** The initial ordering, from the plugin's sort settings. */
+    startSort?: { key: SortKey; direction: SortDirection };
+    /** Whether the activity sidebar starts open. */
+    startActivityOpen?: boolean;
     /**
      * Reveals a vault folder in the file explorer. In Lapis this runs the
      * `lapis-file-explorer:reveal-path` command with the folder path.
@@ -91,6 +100,7 @@
     revealPath?: (path: string) => void;
   } = $props();
   const shell = new AppShellController({ leftWidth: 216, rightWidth: 256 });
+  untrack(() => !startActivityOpen && shell.right.setClosed(true));
   const activityLabel = $derived(
     shell.right.closed ? "Show activity sidebar" : "Hide activity sidebar",
   );
@@ -117,7 +127,7 @@
     initialPath: untrack(() => (initialPath ? [initialPath] : [])),
   });
   let selectedPath = $state(untrack(() => initialPath)),
-    filter = $state("all"),
+    filter = $state(untrack(() => startFilter)),
     search = $state(""),
     revision = $state(0);
   let recent = $state<string[]>(
@@ -161,8 +171,10 @@
   );
   // Filter and sort, as the canvas table does: FilterBuilder in a popover.
   let listFilter = $state(createFilterState());
-  let sortKey = $state<SortKey>("name");
-  let sortDirection = $state<SortDirection>("asc");
+  let sortKey = $state<SortKey>(untrack(() => startSort?.key ?? "name"));
+  let sortDirection = $state<SortDirection>(
+    untrack(() => startSort?.direction ?? "asc"),
+  );
   const filterCount = $derived(filterConditionCount(listFilter));
   const filterFields = $derived(contactFilterFields(groups));
   const sortLabel = $derived(

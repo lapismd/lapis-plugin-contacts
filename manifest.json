@@ -20,6 +20,7 @@
             "@codemirror/view",
             "@lapis-notes/api",
             "@lapis-notes/api/editor",
+            "@lapis-notes/api/workspace-host",
             "@lapismd/design-core/shadcn/button",
             "@lapismd/design-core/shadcn/filter-builder",
             "@lapismd/design-core/shadcn/popover",

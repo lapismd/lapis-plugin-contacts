@@ -1,5 +1,11 @@
 import { Notice, PluginSettingTab, Setting, type App } from "@lapis-notes/api";
 import type { ContactsPlugin } from "./contacts-plugin";
+import type { DefaultFilter } from "./contacts-settings";
+import {
+  sortOptions,
+  type SortDirection,
+  type SortKey,
+} from "../contacts/contact-list-view";
 
 export class ContactsSettingsTab extends PluginSettingTab {
   constructor(
@@ -43,6 +49,54 @@ export class ContactsSettingsTab extends PluginSettingTab {
             if (value.trim() === "") return;
             void save({ replyIntervalDays: Number(value) });
           }),
+      );
+
+    new Setting(this.containerEl)
+      .setName("Default list")
+      .setDesc("The list shown when Contacts opens.")
+      .addDropdown((dropdown) =>
+        dropdown
+          .addOption("all", "All contacts")
+          .addOption("favourites", "Favourites")
+          .addOption("mine", "I owe a reply")
+          .addOption("theirs", "Waiting on them")
+          .setValue(settings.defaultFilter)
+          .onChange(
+            (defaultFilter) =>
+              void save({ defaultFilter: defaultFilter as DefaultFilter }),
+          ),
+      );
+
+    new Setting(this.containerEl)
+      .setName("Sort by")
+      .setDesc("How the directory is ordered when Contacts opens.")
+      .addDropdown((dropdown) => {
+        for (const option of sortOptions)
+          dropdown.addOption(option.value, option.label);
+        return dropdown
+          .setValue(settings.sortKey)
+          .onChange((sortKey) => void save({ sortKey: sortKey as SortKey }));
+      })
+      .addDropdown((dropdown) =>
+        dropdown
+          .addOption("asc", "Ascending")
+          .addOption("desc", "Descending")
+          .setValue(settings.sortDirection)
+          .onChange(
+            (sortDirection) =>
+              void save({ sortDirection: sortDirection as SortDirection }),
+          ),
+      );
+
+    new Setting(this.containerEl)
+      .setName("Show activity sidebar")
+      .setDesc("Open the activity sidebar beside the profile on wide screens.")
+      .addToggle((toggle) =>
+        toggle
+          .setValue(settings.showActivitySidebar)
+          .onChange(
+            (showActivitySidebar) => void save({ showActivitySidebar }),
+          ),
       );
   }
 }

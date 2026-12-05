@@ -15,6 +15,7 @@ import {
 } from "./contacts-settings";
 import { ContactsSettingsTab } from "./contacts-settings-tab";
 import { CONTACTS_VIEW_TYPE, ContactsView } from "./contacts-view";
+import { registerContactsWorkspaceSettings } from "./register-contacts-settings";
 import { VaultContacts } from "./vault-contacts";
 
 export const CONTACTS_PLUGIN_ID = "contacts";
@@ -68,7 +69,8 @@ export class ContactsPlugin extends Plugin {
     this.register(await this.store.start());
     this.registerView(
       CONTACTS_VIEW_TYPE,
-      (leaf: WorkspaceLeaf) => new ContactsView(leaf, this.store),
+      (leaf: WorkspaceLeaf) =>
+        new ContactsView(leaf, this.store, () => this.getSettings()),
     );
     this.addCommand({
       id: "open",
@@ -81,6 +83,7 @@ export class ContactsPlugin extends Plugin {
       () => void this.openContacts(),
     );
     this.addSettingTab(new ContactsSettingsTab(this.app, this));
+    registerContactsWorkspaceSettings(this);
 
     this.lastDate = this.store.today;
     if (typeof document !== "undefined")

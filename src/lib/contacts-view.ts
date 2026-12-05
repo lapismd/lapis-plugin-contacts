@@ -2,6 +2,10 @@ import { View, type App, type WorkspaceLeaf } from "@lapis-notes/api";
 import { mount, unmount } from "svelte";
 import type { ContactsStore } from "../contacts/model";
 import type { OpenMarkdownSession } from "../contacts/markdown-session-types";
+import {
+  DEFAULT_CONTACTS_SETTINGS,
+  type ContactsSettings,
+} from "./contacts-settings";
 import ContactsShell from "../contacts/ContactsShell.svelte";
 
 export const CONTACTS_VIEW_TYPE = "contacts";
@@ -31,6 +35,9 @@ export class ContactsView extends View {
   constructor(
     leaf: WorkspaceLeaf,
     private readonly store: ContactsStore,
+    private readonly settings: () => ContactsSettings = () => ({
+      ...DEFAULT_CONTACTS_SETTINGS,
+    }),
   ) {
     super(leaf);
   }
@@ -64,6 +71,12 @@ export class ContactsView extends View {
       props: {
         store: this.store,
         embedded: true,
+        startFilter: this.settings().defaultFilter,
+        startSort: {
+          key: this.settings().sortKey,
+          direction: this.settings().sortDirection,
+        },
+        startActivityOpen: this.settings().showActivitySidebar,
         openMarkdownSession: hostMarkdownSession(app),
         readVaultTags: hostVaultTags(app),
         revealPath: (path: string) =>
