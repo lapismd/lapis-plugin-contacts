@@ -1,5 +1,7 @@
 # Contacts
 
+Requirements 001–013 cover the standalone scaffold and in-memory review. Requirements 014–018 cover the installed plugin and are pending implementation. Start runtime wiring after frontend approval. See the [implementation handoff](implementation-handoff.md) for the first test and the [verification matrix](verification.md) for current evidence.
+
 ## LPC-REQ-001 — Standalone preview
 
 **Requirement.** The package MUST expose an inert first-party Contacts plugin while the frontend awaits review.
@@ -137,3 +139,57 @@
 - The direction control shows both choices with “I owe a reply” initially selected.
 - The due-date picker starts at the configured reply interval and offers Today, Tomorrow and a calendar.
 - Save adds the reply and Cancel discards it, with either action collapsing the form.
+
+## LPC-REQ-014 — Vault directory
+
+**Requirement.** The installed directory MUST read its contacts from the configured folder in the owning App’s vault.
+
+### Acceptance details
+
+- The initial list includes valid Markdown contacts directly inside the configured folder.
+- A malformed contact identifies the offending file while other valid contacts remain available.
+- External creation, editing, renaming, moving and deletion update the directory and affected profile.
+- Changing the configured folder refreshes the list and leaves existing files at their original paths.
+
+## LPC-REQ-015 — Durable contact edits
+
+**Requirement.** The installed plugin MUST persist each successful contact mutation to the corresponding Markdown file.
+
+### Acceptance details
+
+- Creating contacts with the same name produces distinct files, and editing an existing contact retains its path.
+- Editing a profile field preserves untouched frontmatter, legacy contact methods, comments and notes.
+- Profile edits, favourites, interaction logs and follow-up creation or resolution survive reopening the vault.
+- A failed write or conflicting external edit preserves the on-disk content and leaves the user’s draft recoverable.
+
+## LPC-REQ-016 — Settings and calendar dates
+
+**Requirement.** The installed plugin MUST restore the configured contacts folder and reply interval across restarts and evaluate deadlines against the current local date.
+
+### Acceptance details
+
+- A fresh installation uses `/contacts` and a seven-calendar-day reply interval.
+- The settings form persists valid folder and interval changes through the owning plugin.
+- Changing the default interval preserves the due dates of existing follow-ups.
+- Advancing the local date refreshes last-contact and overdue labels when the directory is open or resumed.
+
+## LPC-REQ-017 — Workspace and Markdown lifecycle
+
+**Requirement.** Enabling Contacts MUST make the reviewed directory available from the owning Lapis workspace.
+
+### Acceptance details
+
+- Opening Contacts through its registered workspace action mounts the existing shell with the vault-backed store.
+- The profile editor uses the host App’s registered Markdown extensions and the selected vault file in both editing modes.
+- Saving valid Markdown refreshes the profile at its original path, and cancelling preserves the saved file.
+- Disabling the plugin disposes its views, editors and subscriptions, and re-enabling it registers each action once.
+
+## LPC-REQ-018 — Installable plugin
+
+**Requirement.** The distributed package MUST load and open Contacts in a supported Lapis host using its public plugin entry point.
+
+### Acceptance details
+
+- The packed artifact includes the runtime view, styles and resolvable runtime dependencies.
+- The first-party external manifest retains the `contacts` ID and defaults to disabled.
+- A clean consumer can install the package, enable it, open Contacts and reopen a saved contact after restart.
