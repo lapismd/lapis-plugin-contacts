@@ -36,20 +36,21 @@
 
 ### Acceptance details
 
-- The group field suggests existing names and accepts new ones.
-- Saving composer text renders the note body as Markdown.
+- The group field aligns with the other form fields and supports both existing and new names.
+- The notes composer provides a rounded, theme-coloured editing surface and saves the body as Markdown.
 - Saving valid raw Markdown refreshes the same contact at its original path.
 - Invalid or stale drafts leave the stored file intact.
 
 ## LPC-REQ-005 — Sidebar navigation
 
-**Requirement.** Desktop activity MUST remain expanded against the toolbar, while contact navigation may collapse to a labelled icon rail.
+**Requirement.** Desktop activity MUST open attached to the toolbar and support hiding and restoring the entire sidebar.
 
 ### Acceptance details
 
 - Groups opens a keyboard-searchable popover from either navigation width.
 - Choosing a group filters the directory and dismisses the picker.
 - Mobile users can open activity from the toolbar and return to the profile.
+- Hiding desktop activity gives its space to the canvas while preserving the current contact and independent navigation rail.
 
 ## LPC-REQ-004 — Directory review
 
@@ -60,7 +61,7 @@
 - Users can search and filter the directory, open a profile column, and inspect activity in the full-height right sidebar attached to the main toolbar outline.
 - Closing a profile restores the directory selection context and keyboard focus.
 - Contact editing, logging, follow-ups and settings operate on per-preview memory that resets on reload.
-- The directory scrollbar sits at the column border while row content retains its inset.
+- Directory and profile scrollbars sit at their column borders while the contents retain their insets.
 
 ## LPC-REQ-007 — Profile header
 
@@ -68,7 +69,18 @@
 
 ### Acceptance details
 
-- The name and subtitle appear to the right of the avatar with group tags on a separate row below.
+- The column title follows the selected contact’s name, with the profile name and subtitle beside the avatar and group tags below.
 - The header provides labelled icons for favourite, contact details, Markdown mode and closing the profile.
 - The pencil opens Markdown source and the open book returns to the profile after saving valid edits.
 - Discarding a draft returns to the profile without changing the stored file.
+
+## LPC-REQ-008 — Directory and profile presentation
+
+**Requirement.** Contact actions and details MUST retain consistent presentation across the directory, activity sidebar and profile.
+
+### Acceptance details
+
+- The page toolbar offers New contact while the directory column header displays the active list name and people count.
+- Email and telephone links retain the surrounding text style at rest and on hover.
+- Read-only Markdown notes render against the profile background.
+- Activity follow-up rows have rounded hover highlights with a gap on each side of the separator.

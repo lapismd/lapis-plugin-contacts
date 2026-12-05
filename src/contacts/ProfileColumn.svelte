@@ -64,7 +64,7 @@
 </script>
 
 <ColumnCanvas.Header>
-  <ColumnCanvas.Title>Contact profile</ColumnCanvas.Title>
+  <ColumnCanvas.Title title={contact.name} />
   <ColumnCanvas.HeaderActions>
     {#if !draft}
       <Button
@@ -130,29 +130,31 @@
   </ColumnCanvas.HeaderActions>
 </ColumnCanvas.Header>
 <ColumnCanvas.Body>
-  {#if draft}
-    <section class="raw-contact" aria-label="Raw contact Markdown">
-      <h2>{contact.path}</h2>
-      {#if draft.error}<p role="alert">{draft.error}</p>{/if}
-      <Mira
-        bind:value={draft.value}
-        mode="source"
-        theme="mira contacts"
-        toolbar={false}
-        sourcePath={contact.path}
-        htmlPolicy="safe"
-        lineWrapping
+  <div class="profile-content">
+    {#if draft}
+      <section class="raw-contact" aria-label="Raw contact Markdown">
+        <h2>{contact.path}</h2>
+        {#if draft.error}<p role="alert">{draft.error}</p>{/if}
+        <Mira
+          bind:value={draft.value}
+          mode="source"
+          theme="mira contacts"
+          toolbar={false}
+          sourcePath={contact.path}
+          htmlPolicy="safe"
+          lineWrapping
+        />
+      </section>
+    {:else}
+      <Profile
+        {contact}
+        today={store.today}
+        follow={onfollow}
+        resolve={(id) => {
+          store.resolve(contact, id);
+          onchange();
+        }}
       />
-    </section>
-  {:else}
-    <Profile
-      {contact}
-      today={store.today}
-      follow={onfollow}
-      resolve={(id) => {
-        store.resolve(contact, id);
-        onchange();
-      }}
-    />
-  {/if}
+    {/if}
+  </div>
 </ColumnCanvas.Body>

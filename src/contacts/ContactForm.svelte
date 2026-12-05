@@ -32,6 +32,7 @@
     settings: "Contacts settings",
   };
   let dialog = $state<HTMLElement | null>(null);
+  const groupsInputId = $props.id();
   let groupValues = $state<string[]>(
     untrack(() => [...(contact?.groups ?? [])]),
   );
@@ -129,22 +130,30 @@
             /></label
           >
         </div>
-        <ChipAutocomplete
-          label="Groups"
-          value={groupValues}
-          suggestions={groupOptions}
-          uppercase={false}
-          placeholder="Find or create a group…"
-          suggestionPortalProps={dialog ? { to: dialog } : undefined}
-          onChange={(next) => {
-            groupValues = next;
-          }}
-        />
+        <div class="groups-field">
+          <label for={groupsInputId}>Groups</label>
+          <div class="groups-control">
+            <ChipAutocomplete
+              id={groupsInputId}
+              embedded
+              showLabel={false}
+              label="Groups"
+              value={groupValues}
+              suggestions={groupOptions}
+              uppercase={false}
+              placeholder="Find or create a group…"
+              suggestionPortalProps={dialog ? { to: dialog } : undefined}
+              onChange={(next) => {
+                groupValues = next;
+              }}
+            />
+          </div>
+        </div>
         <section aria-label="Contact notes">
           <h3>Markdown notes</h3>
           <MarkdownComposer
             bind:value={notes}
-            presentation="document"
+            presentation="framed"
             label="Notes composer"
             inputLabel="Markdown notes"
             placeholder="Write a note…"

@@ -164,6 +164,7 @@
   padding-inline: 0.65rem;
 }
 .crumb {
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 0.4rem;
@@ -171,6 +172,9 @@
   color: var(--quiet);
 }
 .crumb strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--ink);
 }
 .crumb svg,
@@ -198,7 +202,7 @@
   height: 100%;
 }
 .contacts-canvas [data-ui-part="column-body"] {
-  padding: 0.3rem 0.45rem 0.8rem;
+  padding: 0;
 }
 .contacts-canvas [data-ui-part="column-header"] {
   font-weight: 750;
@@ -234,7 +238,9 @@
   width: 1.8rem;
   padding: 0.25rem;
 }
-.contacts-canvas [data-ui-part="column-header-actions"] button[aria-pressed="true"] {
+.contacts-canvas
+  [data-ui-part="column-header-actions"]
+  button[aria-pressed="true"] {
   color: var(--accent-ink);
   background: var(--tint);
 }
@@ -244,13 +250,14 @@
   color: var(--accent-ink);
   border: 0;
 }
-.list-heading {
-  display: flex;
-  align-items: baseline;
+.contacts-canvas .directory-header {
+  justify-content: flex-start;
   gap: 0.6rem;
-  padding: 0.8rem 0.65rem 0.35rem;
 }
-.list-heading h1,
+.directory-header h1 {
+  display: flex;
+  min-width: 0;
+}
 .profile h2 {
   font-size: 1.4rem;
   font-weight: 750;
@@ -458,12 +465,18 @@ dl > div {
   overflow-wrap: anywhere;
   text-align: right;
 }
+.profile dd a:any-link {
+  color: inherit;
+  font: inherit;
+  text-decoration: none;
+}
 .profile dl,
 .notes,
 .timeline p {
   font-size: 0.78rem;
 }
 .notes {
+  --mira-preview-background: transparent;
   overflow-wrap: anywhere;
 }
 .activity {
@@ -521,9 +534,18 @@ dl > div {
 .contacts .queue-item {
   align-items: flex-start;
   gap: 0.13rem;
-  padding: 0.65rem 0.3rem;
-  border-bottom: 1px solid var(--line);
-  border-radius: 0;
+  padding: 0.4rem 0.35rem;
+}
+.follow-up-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.follow-up-list li {
+  padding-block: 0.25rem;
+}
+.follow-up-list li + li {
+  border-block-start: 1px solid var(--line);
 }
 .recent-person .avatar {
   width: 1.55rem;
@@ -566,7 +588,8 @@ dl > div {
   font-size: 0.75rem;
   font-weight: 650;
 }
-.contact-form :is(input, textarea, select) {
+.contact-form label > :is(input, textarea, select),
+.groups-control {
   width: 100%;
   padding: 0.4rem 0.5rem;
   border: 1px solid var(--line);
@@ -574,6 +597,18 @@ dl > div {
   background: var(--background);
   color: var(--ink);
   font-size: 0.83rem;
+}
+.groups-field {
+  display: grid;
+  gap: 0.2rem;
+}
+.groups-control:focus-within {
+  outline: 2px solid var(--ring, var(--primary));
+  outline-offset: -2px;
+}
+.contact-form [data-ui-component="ai-chat-composer"] {
+  --ui-ai-chat-composer-background: var(--background);
+  --ui-ai-chat-composer-radius: 0.5rem;
 }
 .form-pair {
   display: grid;
@@ -643,10 +678,8 @@ dl > div {
   border-block-start: 1px solid var(--line);
 }
 
-.contacts-canvas .directory-scroll[data-ui-part="column-body"] {
-  padding: 0;
-}
-.directory-rows {
+.directory-rows,
+.profile-content {
   padding: 0.3rem 0.45rem 0.8rem;
 }
 .raw-contact {

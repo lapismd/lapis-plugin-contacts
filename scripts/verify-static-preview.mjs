@@ -13,6 +13,28 @@ try {
   await p
     .getByRole("heading", { name: "All contacts" })
     .waitFor({ timeout: 60000 });
+  const queueItem = p.getByRole("button", { name: /Roadmap feedback/ });
+  await queueItem.hover();
+  assert.ok(
+    await queueItem.evaluate(
+      (el) => parseFloat(getComputedStyle(el).borderRadius) > 0,
+    ),
+  );
+  const nextItem = p.getByRole("button", { name: /Prototype link/ });
+  assert.ok(
+    await nextItem.evaluate((el) => {
+      const row = el.closest("li");
+      const previous = row.previousElementSibling.querySelector("button");
+      const divider = row.getBoundingClientRect().top;
+      return (
+        previous.getBoundingClientRect().bottom < divider &&
+        divider + 1 < el.getBoundingClientRect().top
+      );
+    }),
+  );
+  const profileTitle = p.locator(
+    '[data-column-id="profile"] [data-ui-part="column-title"]',
+  );
   const nav = p.getByRole("complementary", { name: "Contact navigation" });
   await nav.getByRole("button", { name: /^Groups/ }).click();
   await p.getByRole("combobox", { name: "Search groups" }).fill("work");
@@ -41,10 +63,48 @@ try {
     `Scrollbar inset: ${scrollbarInset}px`,
   );
   await p.getByRole("button", { name: /^Open Theo Ellis/ }).click();
+  assert.equal(await profileTitle.innerText(), "Theo Ellis");
   await p.getByRole("button", { name: "Close profile" }).click();
   assert.equal(await scroll.evaluate((el) => el.scrollTop), y);
   await p.reload();
   await p.getByRole("button", { name: /^Open Amara/ }).click();
+  const profileInset = await p
+    .locator('[data-ui-part="column"][data-column-id="profile"]')
+    .evaluate((column) => {
+      const thumb = column.querySelector(
+        '[data-ui-part="scroll-area-scrollbar"][data-orientation="vertical"] [data-ui-part="scroll-area-thumb"]',
+      );
+      return (
+        column.getBoundingClientRect().right -
+        thumb.getBoundingClientRect().right
+      );
+    });
+  assert.ok(
+    profileInset >= 0 && profileInset <= 3,
+    `Profile scrollbar inset: ${profileInset}px`,
+  );
+  for (const [label, href] of [
+    ["amara.okafor@example.org", "mailto:amara.okafor@example.org"],
+    ["+44 1632 960010", "tel:+441632960010"],
+  ]) {
+    const link = p.getByRole("link", { name: label, exact: true });
+    assert.equal(await link.count(), 1, label);
+    assert.equal(await link.getAttribute("href"), href);
+    const textStyle = (el) => {
+      const style = getComputedStyle(el);
+      return [
+        style.color,
+        style.font,
+        style.textDecorationLine,
+        style.backgroundColor,
+      ];
+    };
+    const original = await link.locator("..").evaluate(textStyle);
+    assert.equal(original[2], "none");
+    assert.deepEqual(await link.evaluate(textStyle), original);
+    await link.hover();
+    assert.deepEqual(await link.evaluate(textStyle), original);
+  }
   await p.getByRole("button", { name: "Edit Markdown" }).click();
   const raw = p.getByRole("region", { name: "Raw contact Markdown" }),
     editor = raw.getByRole("textbox");
@@ -59,6 +119,7 @@ try {
   );
   await p.getByRole("button", { name: "Save Markdown and preview" }).click();
   await p.getByRole("heading", { name: "Rowan Lee" }).waitFor();
+  assert.equal(await profileTitle.innerText(), "Rowan Lee");
   await p.locator(".notes strong", { hasText: "New notes" }).waitFor();
   await p.reload();
   await p.getByRole("button", { name: /^Open Amara/ }).click();
@@ -74,7 +135,7 @@ try {
   await p.getByRole("button", { name: "Edit Markdown" }).waitFor();
   assert.deepEqual(errors, []);
   console.log(
-    `Verified directory scrollbar inset (${scrollbarInset}px), group selection, scroll restoration, invalid raw draft, cancel, save, reload reset, compact picker and mobile activity.`,
+    `Verified scrollbar insets (directory ${scrollbarInset}px, profile ${profileInset}px), rounded follow-ups, contact links, titles, group selection, scroll restoration, invalid raw draft, cancel, save, reload reset, compact picker and mobile activity.`,
   );
 } finally {
   console.log("page errors", errors);

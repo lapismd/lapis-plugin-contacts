@@ -2,6 +2,7 @@
   import { tick, untrack } from "svelte";
   import { AppShell, AppShellController } from "@lapismd/design-core/shell";
   import * as ColumnCanvas from "@lapismd/design-core/shadcn/column-canvas";
+  import { PanelToggle } from "@lapismd/design-core/shadcn/panel-toggle";
   import {
     Users,
     Star,
@@ -42,6 +43,9 @@
     compact?: boolean;
   } = $props();
   const shell = new AppShellController({ leftWidth: 216, rightWidth: 256 });
+  const activityLabel = $derived(
+    shell.right.closed ? "Show activity sidebar" : "Hide activity sidebar",
+  );
   const navCompact = $derived(
     shell.mobile.resolvedMode === "desktop" &&
       shell.left.collapsed &&
@@ -251,10 +255,22 @@
         ><AppShell.Sidebar.Toggle side="left" sidebarName="navigation" /><span
           class="crumb">Contacts <ChevronRight /> <strong>{title}</strong></span
         ><span class="spacer"></span>
-        {#if shell.mobile.resolvedMode === "mobile"}<AppShell.Sidebar.Toggle
+        <button class="action primary" onclick={() => (form = "create")}
+          ><Plus /> New contact</button
+        >
+        {#if shell.mobile.resolvedMode === "mobile" || shell.isPanelConstrained(shell.getPanelId(shell.right))}
+          <AppShell.Sidebar.Toggle side="right" sidebarName="activity" />
+        {:else}
+          <PanelToggle
             side="right"
-            sidebarName="activity"
-          />{/if}
+            iconVariant="standard"
+            size="icon-sm"
+            expanded={!shell.right.closed}
+            aria-label={activityLabel}
+            title={activityLabel}
+            onclick={() => shell.right.setClosed(!shell.right.closed)}
+          />
+        {/if}
       </AppShell.Toolbar>
       <AppShell.Body
         layout="regions"
@@ -269,27 +285,18 @@
         >
           <ColumnCanvas.Column
             id="directory"
-            columnTitle="Directory"
+            columnTitle={title}
             count={listed.length}
           >
-            <ColumnCanvas.Header
-              ><ColumnCanvas.Title>Directory</ColumnCanvas.Title
-              ><ColumnCanvas.Count /><ColumnCanvas.HeaderActions
-                ><button
-                  class="action primary"
-                  onclick={() => (form = "create")}><Plus /> New contact</button
-                ></ColumnCanvas.HeaderActions
-              ></ColumnCanvas.Header
-            >
+            <ColumnCanvas.Header class="directory-header">
+              <h1 {title}><ColumnCanvas.Title /></h1>
+              <ColumnCanvas.Count
+                >{listed.length}
+                {listed.length === 1 ? "person" : "people"}</ColumnCanvas.Count
+              >
+            </ColumnCanvas.Header>
             <ColumnCanvas.Body class="directory-scroll"
               ><div class="directory-rows">
-                <div class="list-heading">
-                  <h1>{title}</h1>
-                  <small
-                    >{listed.length}
-                    {listed.length === 1 ? "person" : "people"}</small
-                  >
-                </div>
                 {#each listed as person, i (person.path)}
                   {#if !i || listed[i - 1].name[0].toUpperCase() !== person.name[0].toUpperCase()}<p
                       class="letter"
@@ -342,7 +349,7 @@
             >
           </ColumnCanvas.Column>
           {#if current}
-            <ColumnCanvas.Column id="profile" columnTitle="Contact profile">
+            <ColumnCanvas.Column id="profile" columnTitle={current.name}>
               {#key current.path}
                 <ProfileColumn
                   contact={current}
@@ -393,15 +400,27 @@
           </section>
         {:else}
           <p class="section-label">By due date</p>
-          {#each outstanding as item}<button
-              class="queue-item"
-              onclick={() => select(item.person.path)}
-              ><small>{item.person.name}</small><strong
-                >{item.reply.topic}</strong
-              ><span class="due" class:late={item.reply.due < store.today}
-                >{dueLabel(item.reply.due, store.today)}</span
-              ></button
-            >{:else}<p class="muted">No pending replies.</p>{/each}
+          {#if outstanding.length}
+            <ul class="follow-up-list">
+              {#each outstanding as item}
+                <li>
+                  <button
+                    class="queue-item"
+                    onclick={() => select(item.person.path)}
+                  >
+                    <small>{item.person.name}</small><strong
+                      >{item.reply.topic}</strong
+                    >
+                    <span class="due" class:late={item.reply.due < store.today}
+                      >{dueLabel(item.reply.due, store.today)}</span
+                    >
+                  </button>
+                </li>
+              {/each}
+            </ul>
+          {:else}
+            <p class="muted">No pending replies.</p>
+          {/if}
         {/if}
       </AppShell.Sidebar.Body>
     </AppShell.Sidebar>

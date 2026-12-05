@@ -26,6 +26,10 @@ export const Profile: Story = {
       c.getByRole("heading", { name: "Amara Okafor" }),
     ).toBeVisible();
     await expect(c.getAllByText("3 days overdue").length).toBeGreaterThan(0);
+    const header = c
+      .getByRole("button", { name: "Close profile" })
+      .closest("header")!;
+    await expect(within(header).getByText("Amara Okafor")).toBeVisible();
     const profile = canvasElement.querySelector<HTMLElement>(".profile")!;
     const avatar = profile.querySelector(".avatar")!.getBoundingClientRect();
     const name = within(profile)
@@ -44,6 +48,21 @@ export const Profile: Story = {
     await expect(tag.top).toBeGreaterThanOrEqual(
       Math.max(avatar.bottom, subtitle.bottom),
     );
+    const column = profile.closest('[data-ui-part="column"]')!;
+    const scroll = column.querySelector(
+      '[data-ui-part="column-body"] > [data-ui-part="scroll-area"]',
+    )!;
+    const notes = await within(profile).findByText(
+      /Send the revised research outline/,
+    );
+    const reader = notes.closest(".mira-markdown-preview")!;
+    await expect({
+      scrollbarAtEdge:
+        column.getBoundingClientRect().right -
+          scroll.getBoundingClientRect().right <=
+        3,
+      notesBackground: getComputedStyle(reader).backgroundColor,
+    }).toEqual({ scrollbarAtEdge: true, notesBackground: "rgba(0, 0, 0, 0)" });
   },
 };
 export const DirectoryNavigation: Story = {
@@ -106,7 +125,18 @@ export const NewDirectory: Story = {
     await expect(
       c.getByRole("heading", { name: "No contacts here" }),
     ).toBeVisible();
-    await userEvent.click(c.getByRole("button", { name: "New contact" }));
+    const directoryHeader = canvasElement.querySelector<HTMLElement>(
+      '[data-column-id="directory"] [data-ui-part="column-header"]',
+    )!;
+    await expect(
+      within(directoryHeader).getByRole("heading", { name: "All contacts" }),
+    ).toBeVisible();
+    await expect(within(directoryHeader).getByText("0 people")).toBeVisible();
+    const toolbar = canvasElement.querySelector<HTMLElement>(
+      '[data-ui-part="toolbar"]',
+    )!;
+    const create = within(toolbar).getByRole("button", { name: "New contact" });
+    await userEvent.click(create);
     dialog = within(c.getByRole("dialog"));
     await userEvent.type(
       dialog.getByLabelText("Name", { exact: true }),
@@ -169,13 +199,27 @@ export const AttachedActivity: Story = {
     await expect(rail.getBoundingClientRect().height).toBeGreaterThan(
       main.getBoundingClientRect().height - 2,
     );
-    await expect(
-      c.queryByRole("button", { name: /collapse activity sidebar/i }),
-    ).toBeNull();
     await expect(rail).toHaveAttribute("data-state", "expanded");
     await expect(
       within(rail).getByRole("button", { name: "Log contact" }),
     ).toBeVisible();
+    const toggle = c.getByRole("button", { name: "Hide activity sidebar" });
+    const originalWidth = main.getBoundingClientRect().width;
+    await userEvent.click(toggle);
+    await waitFor(() => expect(rail).not.toBeVisible());
+    await expect(main.getBoundingClientRect().width).toBeGreaterThan(
+      originalWidth + 100,
+    );
+    await expect(toggle).toHaveAccessibleName("Show activity sidebar");
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect(
+      c.getByRole("heading", { name: "Amara Okafor" }),
+    ).toBeVisible();
+    toggle.focus();
+    await userEvent.keyboard("{Enter}");
+    await waitFor(() => expect(rail).toBeVisible());
+    await expect(rail).toHaveAttribute("data-joined-start");
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
   },
 };
 
@@ -308,6 +352,29 @@ export const EditContact: Story = {
     await waitFor(() =>
       expect(d.getByRole("combobox", { name: "Groups" })).toBeVisible(),
     );
+    const nameField = d.getByRole("textbox", { name: "Name", exact: true });
+    const groupsLabel = d.getByText("Groups", { selector: "label" });
+    await expect(
+      Math.abs(
+        groupsLabel.getBoundingClientRect().left -
+          nameField.getBoundingClientRect().left,
+      ),
+    ).toBeLessThan(1);
+    const groupBox = canvasElement
+      .querySelector(".groups-control")!
+      .getBoundingClientRect();
+    await expect(groupBox.left).toBe(nameField.getBoundingClientRect().left);
+    await expect(groupBox.right).toBe(nameField.getBoundingClientRect().right);
+    const composer = d.getByRole("group", { name: "Notes composer" });
+    const body = composer.querySelector(
+      '[data-ui-component="ai-chat-composer"] > [data-ui-part="body"]',
+    )!;
+    await expect(getComputedStyle(body).backgroundColor).not.toBe(
+      "rgba(0, 0, 0, 0)",
+    );
+    await expect(
+      parseFloat(getComputedStyle(body).borderRadius),
+    ).toBeGreaterThan(0);
     await expect(
       await d.findByRole("textbox", { name: "Markdown notes" }),
     ).toBeVisible();
