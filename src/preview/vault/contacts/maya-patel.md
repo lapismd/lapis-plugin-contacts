@@ -1,4 +1,5 @@
 ---
+resourceName: contacts/f3f7590a-d7c9-407f-abf3-0afacb3870d2
 name: Maya Patel
 role: Editor
 organisation: Fold Press

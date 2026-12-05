@@ -7,9 +7,29 @@
     compact = false,
   }: { initialPath?: string; compact?: boolean } = $props();
   const store = previewStore();
+  async function readVaultTags() {
+    const session = await openMarkdownSession();
+    try {
+      const facets = await session.app.metadataCache.queryFacets({
+        kind: "tag",
+        limit: 10000,
+      });
+      return facets.flatMap((row) =>
+        typeof row.value === "string" ? [row.value.replace(/^#/, "")] : [],
+      );
+    } finally {
+      await session.dispose();
+    }
+  }
   function openMarkdownSession() {
     return previewMarkdownSession(store.files);
   }
 </script>
 
-<ContactsShell {store} {openMarkdownSession} {initialPath} {compact} />
+<ContactsShell
+  {readVaultTags}
+  {store}
+  {openMarkdownSession}
+  {initialPath}
+  {compact}
+/>

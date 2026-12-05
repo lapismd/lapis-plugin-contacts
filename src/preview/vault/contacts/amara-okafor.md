@@ -1,4 +1,5 @@
 ---
+resourceName: contacts/e2c72f13-5fd7-4dc9-80a8-ace1b51f14b9
 name: Amara Okafor
 role: Design director
 organisation: Fieldwork Studio

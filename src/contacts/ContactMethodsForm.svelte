@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ContactFormSection from "./ContactFormSection.svelte";
   import { tick } from "svelte";
   import AddSectionChooser from "@lapismd/design-core/forms/AddSectionChooser.svelte";
   import EntryActions from "@lapismd/design-core/forms/EntryActions.svelte";
@@ -30,8 +31,10 @@
   }
 </script>
 
-<section aria-label="Contact details">
-  <h3>Contact details</h3>
+<ContactFormSection
+  title="Contact details"
+  populated={methodKinds.some((kind) => methods[kind].length > 0)}
+>
   {#each methodKinds as kind}
     {@const info = methodInfo[kind]}
     {#each methods[kind] as entry, index (entry)}
@@ -89,4 +92,4 @@
     onTitleChange={(next) => (label = next)}
     onChoose={add}
   />
-</section>
+</ContactFormSection>

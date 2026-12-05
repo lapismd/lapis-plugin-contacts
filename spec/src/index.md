@@ -1,6 +1,6 @@
 # Contacts
 
-Requirements 001–013 cover the standalone scaffold and in-memory review. Requirements 014–018 cover the installed plugin and are pending implementation. Start runtime wiring after frontend approval. See the [implementation handoff](implementation-handoff.md) for the first test and the [verification matrix](verification.md) for current evidence.
+Requirements 001–013 and 019–022 cover the standalone scaffold and in-memory review. Requirements 014–018 and 023 cover the installed plugin and Google sync and are pending implementation. Start runtime wiring after frontend approval. See the [implementation handoff](implementation-handoff.md) for the first test and the [verification matrix](verification.md) for current evidence.
 
 ## LPC-REQ-001 — Standalone preview
 
@@ -96,7 +96,7 @@ Requirements 001–013 cover the standalone scaffold and in-memory review. Requi
 
 - Create, edit, log and settings forms occupy the detail column until the user saves, cancels or navigates away.
 - The CV form’s field rows and type chooser support adding, editing, reordering and removing labelled email addresses, phone numbers and HTTP(S) websites.
-- Saving writes ordered `emails`, `phones` and `urls` lists for the populated methods.
+- Saving writes ordered `emailAddresses`, `phoneNumbers` and `urls` lists for the populated methods.
 - Cancel restores the previous view and its stored values.
 
 ## LPC-REQ-010 — Directory search control
@@ -193,3 +193,57 @@ Requirements 001–013 cover the standalone scaffold and in-memory review. Requi
 - The packed artifact includes the runtime view, styles and resolvable runtime dependencies.
 - The first-party external manifest retains the `contacts` ID and defaults to disabled.
 - A clean consumer can install the package, enable it, open Contacts and reopen a saved contact after restart.
+
+## LPC-REQ-019 — Extended contact profiles
+
+**Requirement.** The form MUST support optional repeatable contact details, addresses, significant dates and related people.
+
+### Acceptance details
+
+- Empty optional sections have equal spacing, a title divider and a full-width dashed Add action.
+- The CV disclosure preserves draft contact details when collapsed and the chooser supports labelled custom text.
+- Addresses accept optional start and end dates, and significant dates pair a label with a calendar date.
+- The related-person picker searches existing contacts, excluding the current person and already selected contacts.
+
+## LPC-REQ-020 — Native tags and contact schema
+
+**Requirement.** The form MUST support native Lapis frontmatter tags and provide a machine-readable contact schema.
+
+### Acceptance details
+
+- A chip selector before Name suggests tags from the owning Lapis metadata index, including tags from other notes.
+- Creating or selecting tags writes the native frontmatter tags list independently of contact groups.
+- The package ships a JSON Schema covering contact frontmatter and the editor’s Markdown body.
+- The schema accepts existing fixtures and newly saved contacts.
+
+## LPC-REQ-021 — Google contact fields and identity
+
+**Requirement.** Contact Markdown MUST support Google People fields alongside Lapis-owned history and keep a permanent resource name.
+
+### Acceptance details
+
+- Contact identity persists as a generated `contacts/<UUID>` for local and legacy files or as the original `people/…` for imported People records.
+- The form and profile support structured names, typed contact methods, organisations with departments, structured addresses, birthdays with optional years, and custom key/value pairs.
+- Related-person selection stores the permanent resource name and resolves existing vault-path references.
+- Form saves merge independent changes to Google and Lapis fields and report competing edits without overwriting the saved contact.
+
+## LPC-REQ-022 — Contact avatars
+
+**Requirement.** Contact creation and editing MUST use the Design Core AvatarPicker.
+
+### Acceptance details
+
+- Users can choose an image, image URL or emoji, choose its backing colour, or remove the selected image.
+- Saving the selected avatar in `photos` updates the directory, recently viewed list and profile with initials as the fallback.
+- Cancel discards the avatar draft and retains the saved profile.
+
+## LPC-REQ-023 — Google synchronization
+
+**Requirement.** A future Google sync adapter MUST reconcile People fields by remote identity while preserving Lapis-owned fields and contact history.
+
+### Acceptance details
+
+- Updates use the linked account, remote resource name and CONTACT source etag to detect conflicts.
+- Field masks preserve omitted data and unedited sources during partial reads and writes.
+- Repeated imports and updates preserve the local ID, related-person references, interactions, follow-ups, tags, groups, notes and address date ranges.
+- Photo upload, group membership, deletion, initial and incremental sync require adapter acceptance against the People API.

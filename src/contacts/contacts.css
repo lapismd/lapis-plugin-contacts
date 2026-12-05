@@ -314,6 +314,8 @@
   white-space: normal;
 }
 .avatar {
+  --ui-avatar-size: 2.15rem;
+  --ui-avatar-radius: 0.63rem;
   width: 2.15rem;
   height: 2.15rem;
   flex: none;
@@ -326,27 +328,9 @@
   font-size: 0.78rem;
   letter-spacing: -0.035em;
 }
-.avatar[data-tone="1"] {
-  --avatar-bg: #d8e8e5;
-  --avatar-ink: #365e56;
-}
-.avatar[data-tone="2"] {
-  --avatar-bg: #f2e0cf;
-  --avatar-ink: #714d34;
-}
-.avatar[data-tone="3"] {
-  --avatar-bg: #dbe6f2;
-  --avatar-ink: #3e5674;
-}
-.avatar[data-tone="4"] {
-  --avatar-bg: #eddee4;
-  --avatar-ink: #694153;
-}
-.avatar[data-tone="5"] {
-  --avatar-bg: #e2e8d6;
-  --avatar-ink: #4d603b;
-}
 .avatar.large {
+  --ui-avatar-size: 3.6rem;
+  --ui-avatar-radius: 1rem;
   width: 3.6rem;
   height: 3.6rem;
   font-size: 1.3rem;
@@ -582,6 +566,7 @@ dl > div {
   border-block-start: 1px solid var(--line);
 }
 .recent-person .avatar {
+  --ui-avatar-size: 1.55rem;
   width: 1.55rem;
   height: 1.55rem;
   font-size: 0.65rem;
@@ -609,12 +594,29 @@ dl > div {
   font-size: 1rem;
   font-weight: 650;
 }
-.contact-form h3,
+.contact-form .notes-heading,
 .detail-label-caption {
   margin-bottom: 0.45rem;
   color: var(--ui-form-muted);
   font-size: 0.75rem;
   font-weight: 600;
+}
+.contacts-canvas [data-ui-part="column-body"]:has(.contact-optional-sections) {
+  background: var(--ui-form-panel-background);
+}
+.structured-name summary {
+  color: var(--ui-form-muted);
+  cursor: pointer;
+  font-size: 0.75rem;
+}
+.contact-optional-sections {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+}
+/* Lay the schema-rendered history sections on the same grid as the pickers. */
+.contact-optional-sections > [data-form-id="contact-history"] {
+  display: contents;
 }
 .contact-method-entry {
   /* Entry actions span both fields. Each nested form draws its own focus. */
@@ -642,7 +644,7 @@ dl > div {
   justify-content: flex-end;
 }
 .contact-form [data-ui-component="ai-chat-composer"] {
-  --ui-ai-chat-composer-background: var(--background);
+  --ui-ai-chat-composer-background: var(--card);
   --ui-ai-chat-composer-radius: 0.5rem;
 }
 .visually-hidden {
@@ -726,4 +728,12 @@ dl > div {
 .raw-contact [role="alert"] {
   padding: 0.5rem;
   color: var(--warning-ink);
+}
+
+.address-value {
+  white-space: pre-line;
+}
+.address-value small {
+  display: block;
+  color: var(--quiet);
 }

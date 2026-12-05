@@ -189,6 +189,9 @@ export const NewDirectory: Story = {
       c.getByRole("button", { name: "Edit contact details", exact: true }),
     );
     form = inlineForm(canvasElement, "Edit contact");
+    await userEvent.click(
+      form.getByRole("button", { name: "Add organisation" }),
+    );
     await userEvent.type(form.getByLabelText("Organisation"), "Atlas");
     await userEvent.click(form.getByRole("button", { name: "Save" }));
     await expect(c.getByText("Atlas", { selector: "dd" })).toBeVisible();
@@ -509,10 +512,9 @@ export const EditContact: Story = {
             .left,
       ),
     ).toBeLessThan(1);
-    const groupBox = canvasElement
-      .querySelector(
-        '[data-ui-part="form-field"][aria-labelledby] .chip-autocomplete',
-      )!
+    const groupBox = d
+      .getByRole("combobox", { name: "Groups" })
+      .closest(".chip-autocomplete")!
       .getBoundingClientRect();
     await expect(groupBox.left).toBe(nameField.getBoundingClientRect().left);
     await expect(groupBox.right).toBe(nameField.getBoundingClientRect().right);
@@ -743,5 +745,215 @@ export const ContactMethods: Story = {
     await expect(c.getAllByRole("link")[0]).toHaveTextContent(
       "ari@example.net",
     );
+  },
+};
+
+export const ExtendedProfile: Story = {
+  args: { initialPath },
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement);
+    await userEvent.click(
+      c.getByRole("button", { name: "Edit contact details" }),
+    );
+    const form = inlineForm(canvasElement, "Edit contact");
+    const tags = form.getByRole("combobox", { name: "Tags" });
+    await userEvent.type(tags, "research");
+    await userEvent.click(
+      await within(canvasElement.ownerDocument.body).findByRole(
+        "option",
+        { name: "studio/research" },
+        { timeout: 15000 },
+      ),
+    );
+    await userEvent.click(
+      form.getByRole("button", { name: "Collapse Contact details" }),
+    );
+    await expect(
+      form.queryByRole("button", { name: "Add contact detail" }),
+    ).toBeNull();
+    await userEvent.click(
+      form.getByRole("button", { name: "Expand Contact details" }),
+    );
+    await userEvent.click(
+      form.getByRole("button", { name: "Add contact detail" }),
+    );
+    await userEvent.type(
+      form.getByRole("textbox", { name: "Detail label (optional)" }),
+      "Signal",
+    );
+    await userEvent.click(
+      form.getByRole("button", { name: "Custom field", exact: true }),
+    );
+    await userEvent.type(
+      form.getByRole("textbox", { name: "Custom field" }),
+      "amara.42",
+    );
+    await userEvent.click(form.getByRole("button", { name: "Add address" }));
+    await userEvent.type(
+      form.getByRole("textbox", { name: "Street address", exact: true }),
+      "22 Studio Lane",
+    );
+    await userEvent.click(
+      form.getByRole("button", { name: "Add significant date" }),
+    );
+    await userEvent.type(
+      form.getByRole("textbox", { name: "Date label" }),
+      "First meeting",
+    );
+    await userEvent.click(form.getByRole("button", { name: /^Date:/ }));
+    const portal = within(canvasElement.ownerDocument.body);
+    await userEvent.click(
+      await portal.findByRole("button", { name: "Today", exact: true }),
+    );
+    await userEvent.click(
+      form.getByRole("button", { name: "Add related person" }),
+    );
+    const picker = within(
+      await portal.findByRole("dialog", { name: "Choose a contact" }),
+    );
+    await expect(
+      picker.queryByRole("option", { name: /Amara Okafor/ }),
+    ).toBeNull();
+    await userEvent.type(picker.getByRole("combobox"), "Maya");
+    await userEvent.click(picker.getByRole("option", { name: /Maya Patel/ }));
+    await userEvent.click(form.getByRole("button", { name: "Save" }));
+    for (const value of [
+      "#studio/research",
+      "amara.42",
+      "22 Studio Lane",
+      "First meeting",
+    ]) {
+      await expect(c.getByText(value, { exact: true })).toBeVisible();
+    }
+    await expect(
+      c.getByRole("button", { name: "Maya Patel", exact: true }),
+    ).toBeVisible();
+  },
+};
+
+export const EmptyOptionalSections: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: "New contact" }));
+    const form = inlineForm(canvasElement, "New contact");
+    const gaps: number[] = [];
+    let lastButton: DOMRect | undefined;
+    for (const [title, action] of [
+      ["Contact details", "Add contact detail"],
+      ["Addresses", "Add address"],
+      ["Organisations", "Add organisation"],
+      ["Birthdays", "Add birthday"],
+      ["Significant dates", "Add significant date"],
+      ["Related people", "Add related person"],
+    ]) {
+      const heading = form.getByText(title, { exact: true });
+      const section = heading.closest("section")!;
+      const button = within(section).getByRole("button", { name: action });
+      const rect = button.getBoundingClientRect();
+      await expect(getComputedStyle(button).borderTopStyle).toBe("dashed");
+      await expect(
+        Math.abs(rect.width - section.getBoundingClientRect().width),
+      ).toBeLessThan(1);
+      if (lastButton)
+        gaps.push(heading.getBoundingClientRect().top - lastButton.bottom);
+      lastButton = rect;
+    }
+    await expect(Math.max(...gaps) - Math.min(...gaps)).toBeLessThan(1);
+    await userEvent.click(form.getByRole("button", { name: "Add address" }));
+    await expect(
+      form.getByRole("textbox", { name: "Street address", exact: true }),
+    ).toBeVisible();
+    await userEvent.click(form.getByRole("button", { name: "Delete section" }));
+    await expect(
+      form.queryByRole("textbox", { name: "Street address", exact: true }),
+    ).toBeNull();
+    await expect(
+      form.getByRole("button", { name: "Add address" }),
+    ).toBeVisible();
+  },
+};
+
+export const GoogleContact: Story = {
+  args: { initialPath: "contacts/clara-huang.md" },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const profile = () => canvasElement.querySelector<HTMLElement>(".profile")!;
+    await expect(
+      within(profile()).getByRole("heading", { name: "Clara Huang" }),
+    ).toBeVisible();
+    await expect(
+      within(profile()).getByText(/Product engineer · Accessibility/),
+    ).toBeVisible();
+    await expect(
+      within(profile()).getByText(/February 29|29 February/),
+    ).toBeVisible();
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Edit contact details" }),
+    );
+    const form = inlineForm(canvasElement, "Edit contact");
+    await userEvent.click(form.getByText("Name details"));
+    await userEvent.type(form.getByLabelText("Middle name"), "Jane");
+    await userEvent.click(
+      form.getByRole("button", { name: /^Choose contact avatar/ }),
+    );
+    const page = within(canvasElement.ownerDocument.body);
+    const upload = await page.findByLabelText("Upload avatar image");
+    const photo = document.createElement("canvas");
+    photo.width = photo.height = 64;
+    const ctx = photo.getContext("2d")!;
+    ctx.fillStyle = "#355e56";
+    ctx.fillRect(0, 0, 64, 64);
+    ctx.fillStyle = "#fff";
+    ctx.textAlign = "center";
+    ctx.font = "26px sans-serif";
+    ctx.fillText("CH", 32, 42);
+    const png = await new Promise<Blob>((resolve) =>
+      photo.toBlob((blob) => resolve(blob!), "image/png"),
+    );
+    const files = new DataTransfer();
+    files.items.add(new File([png], "clara.png", { type: "image/png" }));
+    upload
+      .closest("label")!
+      .dispatchEvent(
+        new DragEvent("drop", {
+          dataTransfer: files,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+    await waitFor(() =>
+      expect(page.getByRole("button", { name: "Remove avatar" })).toBeEnabled(),
+    );
+    await userEvent.click(
+      page.getByRole("button", { name: "Done", exact: true }),
+    );
+    await userEvent.click(form.getByRole("button", { name: "Save" }));
+    await expect(
+      within(profile()).getByRole("heading", { name: "Clara Jane Huang" }),
+    ).toBeVisible();
+    const url = profile().querySelector("img")?.getAttribute("src");
+    await expect(url).toMatch(/^data:image\/png;base64,/);
+    await expect(
+      canvas
+        .getByRole("button", { name: /^Open Clara Jane Huang/ })
+        .querySelector("img"),
+    ).toHaveAttribute("src", url);
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Edit contact details" }),
+    );
+    const edit = inlineForm(canvasElement, "Edit contact");
+    await userEvent.click(
+      edit.getByRole("button", { name: /^Choose contact avatar/ }),
+    );
+    await userEvent.click(
+      await page.findByRole("button", { name: "Remove avatar" }),
+    );
+    await userEvent.click(
+      page.getByRole("button", { name: "Done", exact: true }),
+    );
+    await userEvent.click(
+      edit.getByRole("button", { name: "Cancel", exact: true }),
+    );
+    await expect(profile().querySelector("img")).toHaveAttribute("src", url);
   },
 };

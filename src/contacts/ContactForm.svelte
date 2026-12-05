@@ -11,12 +11,29 @@
 
 <script lang="ts">
   import { onMount, untrack } from "svelte";
+  import { AvatarPicker } from "@lapismd/design-core/forms/avatar-picker";
+  import { avatarColor } from "./Avatar.svelte";
+  import {
+    primary,
+    editedNames,
+    fullName,
+    displayPhoto,
+    editPhoto,
+    birthdayDraft,
+    savedBirthday,
+  } from "./person";
   import ChipAutocomplete from "@lapismd/design-core/forms/ChipAutocomplete.svelte";
   import { MarkdownComposer } from "@lapismd/design-core/chat";
   import FollowUpDuePicker from "./FollowUpDuePicker.svelte";
   import SegmentedControl from "@lapismd/design-core/forms/SegmentedControl.svelte";
   import FormField from "@lapismd/design-core/forms/FormField.svelte";
   import { Button } from "@lapismd/design-core/shadcn/button";
+  import StructuredForm from "@lapismd/design-core/forms/StructuredForm.svelte";
+  import {
+    contactHistoryForm,
+    type ContactHistory,
+  } from "./contact-form-config";
+  import RelatedPeopleForm from "./RelatedPeopleForm.svelte";
   import ContactMethodsForm from "./ContactMethodsForm.svelte";
   import type { ContactMethod, ContactMethods } from "./contact-methods";
   import {
@@ -28,18 +45,27 @@
     type ContactsStore,
   } from "./model";
   let {
+    people,
     kind,
     store,
     contact,
+    readVaultTags,
     ondone,
     oncancel,
   }: {
+    people: Contact[];
     kind: FormKind;
     store: ContactsStore;
     contact?: Contact;
+    readVaultTags?: () => Promise<string[]>;
     ondone: (path?: string) => void;
     oncancel: () => void;
   } = $props();
+  const original = untrack(() => contact);
+  const originalName = primary(original?.names ?? []);
+  let name = $state(untrack(() => contact?.name ?? ""));
+  let photo = $state(untrack(() => displayPhoto(contact?.photos ?? [])));
+  let background = $state(original?.avatarBackground);
   const copyEntries = (entries: ContactMethod[] = []) =>
     entries.map((entry) => ({ ...entry }));
   let methods = $state<ContactMethods>(
@@ -47,6 +73,7 @@
       emails: copyEntries(contact?.emails),
       phones: copyEntries(contact?.phones),
       urls: copyEntries(contact?.urls),
+      customFields: copyEntries(contact?.customFields),
     })),
   );
   const entered = (entries: ContactMethod[]) =>
@@ -55,18 +82,45 @@
     untrack(() => [...(contact?.groups ?? [])]),
   );
   const groupOptions = $derived(
-    [...new Set(store.list().flatMap((person) => person.groups))].sort(),
+    [...new Set(people.flatMap((person) => person.groups))].sort(),
   );
+  let tags = $state(untrack(() => [...(contact?.tags ?? [])]));
+  let history = $state<ContactHistory>(
+    untrack(() => ({
+      organizations: contact?.organizations.map((item) => ({ ...item })) ?? [],
+      birthdays: contact?.birthdays.map(birthdayDraft) ?? [],
+      addresses: contact?.addresses.map((item) => ({ ...item })) ?? [],
+      significantDates:
+        contact?.significantDates.map((item) => ({ ...item })) ?? [],
+    })),
+  );
+  let relatedPeople = $state(
+    untrack(() => [...(contact?.relatedPeople ?? [])]),
+  );
+  let tagOptions = $state<string[]>([]);
+  let tagLookupError = $state("");
   let notes = $state(untrack(() => contact?.notes ?? ""));
   let formElement: HTMLFormElement;
   let error = $state("");
   let direction = $state<Direction>("mine");
   let due = $state(untrack(() => addDays(store.today, store.interval)));
-  onMount(() =>
+  onMount(() => {
+    const profileForm = kind === "create" || kind === "edit";
     formElement
-      .querySelector<HTMLInputElement>("input")
-      ?.focus({ preventScroll: kind !== "follow" }),
-  );
+      .querySelector<HTMLInputElement>(
+        profileForm ? 'input[name="name"]' : "input",
+      )
+      ?.focus({ preventScroll: kind !== "follow" });
+    if (profileForm) {
+      readVaultTags?.()
+        .then((values) => {
+          tagOptions = values;
+        })
+        .catch(() => {
+          tagLookupError = "Vault tag suggestions are unavailable.";
+        });
+    }
+  });
   function submit(event: SubmitEvent) {
     event.preventDefault();
     const data = new FormData(event.currentTarget as HTMLFormElement);
@@ -76,20 +130,40 @@
       if (kind === "settings")
         store.configure(field("folder"), Number(field("days")));
       if (kind === "create" || kind === "edit") {
+        const parts = {
+          givenName: field("givenName").trim(),
+          middleName: field("middleName").trim(),
+          familyName: field("familyName").trim(),
+        };
+        // Google can supply an unnamed Person displayed using its email address.
+        const keepUnnamed =
+          original &&
+          !originalName &&
+          name === original.name &&
+          !Object.values(parts).some(Boolean);
+        const names = keepUnnamed
+          ? []
+          : editedNames(original?.names ?? [], name, parts);
         path = store.save(
           {
             ...blankProfile(),
-            name: field("name"),
-            role: field("role"),
-            organisation: field("organisation"),
+            name: fullName(primary(names)) || name,
+            names,
+            photos: editPhoto(original?.photos ?? [], photo.trim()),
+            avatarBackground: background,
             emails: entered(methods.emails),
             phones: entered(methods.phones),
             urls: entered(methods.urls),
+            customFields: entered(methods.customFields),
+            ...history,
+            birthdays: history.birthdays.map(savedBirthday),
+            relatedPeople,
+            tags,
             groups: groupValues,
             notes,
-            favourite: contact?.favourite ?? false,
+            favourite: original?.favourite ?? false,
           },
-          kind === "edit" ? contact : undefined,
+          kind === "edit" ? original : undefined,
         );
       }
       if (kind === "log" && contact)
@@ -118,18 +192,58 @@
   {#if contact && kind !== "follow"}<h2>{formTitles[kind]}</h2>{/if}
   <div class="ui-structured-form">
     {#if kind === "create" || kind === "edit"}
-      <FormField label="Name"
-        ><input name="name" required value={contact?.name ?? ""} /></FormField
+      <FormField as="div" label="Tags">
+        <ChipAutocomplete
+          embedded
+          showLabel={false}
+          label="Tags"
+          value={tags}
+          suggestions={tagOptions}
+          uppercase={false}
+          placeholder="Find or create a tag…"
+          onChange={(next) => {
+            tags = next;
+          }}
+        />
+        {#if tagLookupError}<small role="status">{tagLookupError}</small>{/if}
+      </FormField>
+      <FormField as="div" label="Avatar">
+        <AvatarPicker
+          bind:value={photo}
+          bind:background={
+            () => background ?? avatarColor(name),
+            (color) => (background = color)
+          }
+          {name}
+          label="Choose contact avatar"
+          size="lg"
+        />
+      </FormField>
+      <FormField label="Name"><input name="name" bind:value={name} /></FormField
       >
-      <FormField label="Role"
-        ><input name="role" value={contact?.role ?? ""} /></FormField
-      >
-      <FormField label="Organisation"
-        ><input
-          name="organisation"
-          value={contact?.organisation ?? ""}
-        /></FormField
-      >
+      <details class="structured-name">
+        <summary>Name details</summary>
+        <div class="ui-structured-form">
+          <FormField label="Given name"
+            ><input
+              name="givenName"
+              value={originalName?.givenName ?? ""}
+            /></FormField
+          >
+          <FormField label="Middle name"
+            ><input
+              name="middleName"
+              value={originalName?.middleName ?? ""}
+            /></FormField
+          >
+          <FormField label="Family name"
+            ><input
+              name="familyName"
+              value={originalName?.familyName ?? ""}
+            /></FormField
+          >
+        </div>
+      </details>
       <FormField as="div" label="Groups">
         <ChipAutocomplete
           embedded
@@ -200,9 +314,27 @@
     {/if}
   </div>
   {#if kind === "create" || kind === "edit"}
-    <ContactMethodsForm bind:methods />
+    <div class="contact-optional-sections">
+      <ContactMethodsForm bind:methods />
+      <StructuredForm
+        value={history}
+        config={contactHistoryForm}
+        onChange={(next) => {
+          history = next;
+        }}
+      />
+      <RelatedPeopleForm
+        bind:value={relatedPeople}
+        currentPath={contact?.path}
+        {people}
+      />
+    </div>
+
     <section aria-label="Contact notes">
-      <h3>Markdown notes</h3>
+      <svelte:element
+        this={kind === "create" ? "h2" : "h3"}
+        class="notes-heading">Markdown notes</svelte:element
+      >
       <MarkdownComposer
         class="contact-notes-composer"
         bind:value={notes}

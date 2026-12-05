@@ -1,4 +1,5 @@
 ---
+resourceName: contacts/4fd0cd1b-c058-4a29-bc1d-ee36d8409edf
 name: Ben Wallace
 role: Architect
 organisation: Common Ground

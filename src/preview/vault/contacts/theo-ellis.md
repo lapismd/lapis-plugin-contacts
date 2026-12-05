@@ -1,4 +1,5 @@
 ---
+resourceName: contacts/7573e1a4-c4f3-4abd-bf41-1b777acc3175
 name: Theo Ellis
 role: Landscape designer
 organisation: Fern & Stone

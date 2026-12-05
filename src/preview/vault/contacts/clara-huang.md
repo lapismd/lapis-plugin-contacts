@@ -1,9 +1,22 @@
 ---
-name: Clara Huang
-role: Product engineer
-organisation: Northstar
-email: clara.huang@example.org
-phone: "+44 1632 960012"
+resourceName: people/c102938
+etag: fictional-person-etag
+metadata:
+  sources: [{type: CONTACT, id: c102938, etag: fictional-source-etag}]
+names:
+  - {givenName: Clara, familyName: Huang}
+organizations:
+  - {name: Northstar, title: Product engineer, department: Accessibility}
+emailAddresses:
+  - {type: work, value: clara.huang@example.org}
+phoneNumbers:
+  - {type: mobile, value: "+44 1632 960012"}
+addresses:
+  - {type: work, streetAddress: 14 Studio Lane, city: Bristol, country: UK}
+birthdays:
+  - {date: {month: 2, day: 29}}
+userDefined:
+  - {key: Pronouns, value: she/her}
 groups: [Work]
 favourite: false
 interactions:

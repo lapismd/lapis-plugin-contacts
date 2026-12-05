@@ -1,6 +1,6 @@
 # Verification
 
-Rows 001–013 record the package and in-memory preview checks. For pending rows, the evidence column names the test or artifact still needed. Update each row when that evidence exists.
+Rows 001–013 and 019–022 record the package and in-memory preview checks. For pending rows, the evidence column names the test or artifact still needed. Update each row when that evidence exists.
 
 | Requirement | Status                 | Evidence                                                                                                                                                |
 | ----------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -22,3 +22,8 @@ Rows 001–013 record the package and in-memory preview checks. For pending rows
 | LPC-REQ-016 | Pending implementation | Settings reload and local-date rollover tests with an injected clock                                                                                    |
 | LPC-REQ-017 | Pending implementation | Host enable, open, edit, save, disable and re-enable interaction through the actual plugin                                                              |
 | LPC-REQ-018 | Pending implementation | Clean consumer installation and restart smoke using the packed or released artifact                                                                     |
+| LPC-REQ-019 | Implemented            | Empty Optional Sections, Extended Profile and Contact Methods stories, contact model tests                                                              |
+| LPC-REQ-020 | Implemented            | Extended Profile story, schema checks against fixtures and saved Markdown                                                                               |
+| LPC-REQ-021 | Implemented            | Google Contact story and Markdown model tests for identity, legacy migration, independent field changes and metadata preservation                       |
+| LPC-REQ-022 | Implemented            | Google Contact story exercises AvatarPicker upload, save, directory, profile and cancel                                                                 |
+| LPC-REQ-023 | Pending implementation | Google account linking, identity reconciliation, field masks, concurrent changes, photo operations and incremental sync acceptance                      |

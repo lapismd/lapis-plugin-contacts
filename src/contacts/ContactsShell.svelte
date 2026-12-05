@@ -22,6 +22,7 @@
     CalendarClock,
   } from "@lucide/svelte";
   import type { OpenMarkdownSession } from "./ContactMarkdownEditor.svelte";
+  import { primary } from "./person";
   import Avatar from "./Avatar.svelte";
   import ProfileColumn from "./ProfileColumn.svelte";
   import NavigationButton from "./NavigationButton.svelte";
@@ -39,11 +40,13 @@
   let {
     store,
     openMarkdownSession,
+    readVaultTags,
     initialPath = "",
     compact = false,
   }: {
     store: ContactsStore;
     openMarkdownSession: OpenMarkdownSession;
+    readVaultTags: () => Promise<string[]>;
     initialPath?: string;
     compact?: boolean;
   } = $props();
@@ -333,7 +336,7 @@
           {#each recentPeople as c}<button
               class="recent-person"
               onclick={() => select(c.path)}
-              ><Avatar name={c.name} />{c.name}</button
+              ><Avatar contact={c} />{c.name}</button
             >{/each}
         {/if}
       </AppShell.Sidebar.Body>
@@ -403,6 +406,7 @@
                       {person.name[0].toUpperCase()}
                     </p>{/if}
                   {@const next = pending(person)[0]}
+                  {@const org = primary(person.organizations)}
                   <ColumnCanvas.Item
                     class="person-row"
                     data-contact-path={person.path}
@@ -410,11 +414,11 @@
                     onclick={() => select(person.path)}
                   >
                     <span class="visually-hidden">Open </span><Avatar
-                      name={person.name}
+                      contact={person}
                     /><span class="person-copy"
                       ><strong>{person.name}</strong
-                      >{#if person.role || person.organisation}<small
-                          >{[person.role, person.organisation]
+                      >{#if org?.title || org?.name}<small
+                          >{[org?.title, org?.name]
                             .filter(Boolean)
                             .join(" · ")}</small
                         >{/if}<span class="row-status"
@@ -460,7 +464,9 @@
                 <ColumnCanvas.Body hidden={followOpen}>
                   {#key form}
                     <ContactForm
+                      people={contacts}
                       kind={form}
+                      {readVaultTags}
                       {store}
                       contact={form === "create" || form === "settings"
                         ? undefined
@@ -474,9 +480,11 @@
               {#if current}
                 {#key current.path}
                   <ProfileColumn
+                    people={contacts}
                     editing={!!form}
                     {followOpen}
                     {openMarkdownSession}
+                    onselect={select}
                     onfollowclose={dismissFollow}
                     onfollowsave={() => {
                       revision++;

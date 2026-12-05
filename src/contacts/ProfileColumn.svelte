@@ -20,6 +20,7 @@
   import type { Contact, ContactsStore } from "./model";
 
   let {
+    people,
     contact,
     editing,
     followOpen,
@@ -31,7 +32,9 @@
     onedit,
     onfollow,
     onclose,
+    onselect,
   }: {
+    people: Contact[];
     contact: Contact;
     editing: boolean;
     followOpen: boolean;
@@ -43,6 +46,7 @@
     onedit: () => void;
     onfollow: () => void;
     onclose: () => void;
+    onselect: (path: string) => void;
   } = $props();
 
   let draft = $state<{ initial: string; value: string; error: string } | null>(
@@ -185,6 +189,8 @@
         </section>
       {:else}
         <Profile
+          {people}
+          {onselect}
           {contact}
           {store}
           {followOpen}

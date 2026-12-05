@@ -1,4 +1,5 @@
 ---
+resourceName: contacts/0015fa6a-39c2-4f06-b096-725186794261
 name: David Moreno
 role: Photographer
 organisation: Independent

@@ -1,4 +1,5 @@
 ---
+resourceName: contacts/e2d32dc4-0e5a-4268-b7ec-e33e96f69a8b
 name: Eleanor Park
 role: Research lead
 organisation: Fieldwork Studio
