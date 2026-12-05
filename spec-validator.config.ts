@@ -34,7 +34,14 @@ export default defineConfig(headingRequirements(), {
     summary: true,
     book: true,
     governance: { changeMap: false },
-    verification: singleIdVerification(),
+    verification: singleIdVerification({
+      statuses: [
+        "Implemented",
+        "In progress",
+        "Partial",
+        "Pending implementation",
+      ],
+    }),
     qmd: { collection: "lapis-contacts-spec", configPath: ".qmd/index.yml" },
     packageManifest: {
       name: "@lapis-notes/lapis-plugin-contacts",
