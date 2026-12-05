@@ -553,10 +553,17 @@ export const EditFollowUp: Story = {
         )!,
     );
     await userEvent.click(replies.getByRole("button", { name: "Done" }));
+    // The save is awaited, so let the row re-render before reading it.
+    await waitFor(() =>
+      expect(
+        within(
+          replies.getByText("Roadmap sign-off").closest(".reply")!,
+        ).queryByText("Waiting on them"),
+      ).toBeTruthy(),
+    );
     const row = within(
       replies.getByText("Roadmap sign-off").closest(".reply")!,
     );
-    await expect(row.getByText("Waiting on them")).toBeVisible();
     await expect(row.getByText("Due in 4 days")).toBeVisible();
     await expect(
       row.getByRole("button", { name: "Roadmap sign-off" }),

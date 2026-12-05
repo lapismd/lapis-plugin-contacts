@@ -1,8 +1,14 @@
 <script module lang="ts">
-  import type { App } from "@lapis-notes/api";
-  export type ContactEditorMode = "live-preview" | "source";
-  export type MarkdownSession = { app: App; dispose: () => Promise<void> };
-  export type OpenMarkdownSession = () => Promise<MarkdownSession>;
+  import type {
+    ContactEditorMode,
+    MarkdownSession,
+    OpenMarkdownSession,
+  } from "./markdown-session-types";
+  export type {
+    ContactEditorMode,
+    MarkdownSession,
+    OpenMarkdownSession,
+  } from "./markdown-session-types";
 </script>
 
 <script lang="ts">

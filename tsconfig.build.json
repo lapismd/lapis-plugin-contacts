@@ -3,10 +3,12 @@
   "compilerOptions": {
     "declaration": true,
     "noEmit": false,
-    "emitDeclarationOnly": false,
-    "rootDir": "src/lib",
-    "outDir": "dist",
+    "emitDeclarationOnly": true,
+    "rootDir": "src",
+    "outDir": "dist/types",
     "sourceMap": false
   },
-  "include": ["src/lib/index.ts"]
+  "include": [
+    "src/lib/index.ts"
+  ]
 }

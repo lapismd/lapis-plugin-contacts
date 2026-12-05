@@ -18,17 +18,18 @@
     "LICENSE",
     "schemas/contact.schema.json"
   ],
-  "types": "./dist/index.d.ts",
+  "types": "./dist/types/lib/index.d.ts",
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
+      "types": "./dist/types/lib/index.d.ts",
       "import": "./dist/index.js",
       "default": "./dist/index.js"
     },
+    "./styles.css": "./dist/styles.css",
     "./contact.schema.json": "./schemas/contact.schema.json"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && vite build --config vite.bundle.config.ts && node scripts/check-runtime-imports.mjs",
     "check": "pnpm check:app-ownership && svelte-check --tsconfig ./tsconfig.app.json --fail-on-warnings",
     "check:app-ownership": "node scripts/check-app-ownership.mjs",
     "test": "vitest run --project unit --project runtime",
@@ -80,6 +81,7 @@
     "ajv-formats": "^3.0.1",
     "aria-query": "5.3.2",
     "bits-ui": "2.20.2",
+    "es-module-lexer": "^3.0.5",
     "playwright": "1.62.1",
     "prettier": "^3.10.2",
     "prettier-plugin-svelte": "^3.5.2",
@@ -95,5 +97,8 @@
     "vite": "6.4.5",
     "vitest": "4.1.12",
     "yaml": "^2.9.0"
-  }
+  },
+  "sideEffects": [
+    "**/*.css"
+  ]
 }

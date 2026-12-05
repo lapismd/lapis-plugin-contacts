@@ -52,7 +52,11 @@ export function contactFilterFields(groups: string[]): FilterField[] {
 
 type FieldValue = string | number | boolean | string[] | undefined;
 
-function fieldValue(contact: Contact, field: string, today: string): FieldValue {
+function fieldValue(
+  contact: Contact,
+  field: string,
+  today: string,
+): FieldValue {
   const open = pending(contact);
   switch (field) {
     case "name":
@@ -101,15 +105,17 @@ function compare(actual: FieldValue, operator: string, wanted: FilterValue) {
   if (typeof actual === "number") {
     const n = Number(wanted);
     return (
-      {
-        eq: actual === n,
-        neq: actual !== n,
-        lt: actual < n,
-        lte: actual <= n,
-        gt: actual > n,
-        gte: actual >= n,
-      } as Record<string, boolean>
-    )[operator] ?? false;
+      (
+        {
+          eq: actual === n,
+          neq: actual !== n,
+          lt: actual < n,
+          lte: actual <= n,
+          gt: actual > n,
+          gte: actual >= n,
+        } as Record<string, boolean>
+      )[operator] ?? false
+    );
   }
   const a = text(actual);
   const w = text(wanted);
@@ -151,11 +157,21 @@ function compare(actual: FieldValue, operator: string, wanted: FilterValue) {
   return false;
 }
 
-function matchesNode(contact: Contact, node: FilterNode, today: string): boolean {
+function matchesNode(
+  contact: Contact,
+  node: FilterNode,
+  today: string,
+): boolean {
   if (node.kind === "condition")
-    return compare(fieldValue(contact, node.field, today), node.operator, node.value);
+    return compare(
+      fieldValue(contact, node.field, today),
+      node.operator,
+      node.value,
+    );
   if (!node.children.length) return true;
-  const results = node.children.map((child) => matchesNode(contact, child, today));
+  const results = node.children.map((child) =>
+    matchesNode(contact, child, today),
+  );
   if (node.match === "any") return results.some(Boolean);
   if (node.match === "none") return !results.some(Boolean);
   return results.every(Boolean);

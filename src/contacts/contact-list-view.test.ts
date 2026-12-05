@@ -4,11 +4,7 @@ import type {
   StructuredFilterState,
 } from "@lapismd/design-core/shadcn/filter-builder";
 import { blankProfile, MemoryContacts } from "./model";
-import {
-  groupTone,
-  matchesFilter,
-  sortContacts,
-} from "./contact-list-view";
+import { groupTone, matchesFilter, sortContacts } from "./contact-list-view";
 
 const today = "2026-12-05";
 function people() {
@@ -20,14 +16,26 @@ function people() {
     favourite: true,
     interactions: [{ date: "2026-12-01", channel: "Email", note: "" }],
     followUps: [
-      { id: "a", topic: "Late", direction: "mine", opened: "2026-11-01", due: "2026-12-01" },
+      {
+        id: "a",
+        topic: "Late",
+        direction: "mine",
+        opened: "2026-11-01",
+        due: "2026-12-01",
+      },
     ],
   });
   add("Bo", {
     groups: ["Friends", "Work"],
     interactions: [{ date: "2026-12-04", channel: "Call", note: "" }],
     followUps: [
-      { id: "b", topic: "Soon", direction: "theirs", opened: "2026-12-01", due: "2026-12-09" },
+      {
+        id: "b",
+        topic: "Soon",
+        direction: "theirs",
+        opened: "2026-12-01",
+        due: "2026-12-09",
+      },
     ],
   });
   add("Cy", {});
@@ -84,8 +92,10 @@ describe("directory filters", () => {
   });
   it("sorts by last contact and next due, missing values last", () => {
     const list = people();
-    const order = (key: Parameters<typeof sortContacts>[1], dir: "asc" | "desc") =>
-      sortContacts(list, key, dir, today).map((c) => c.name);
+    const order = (
+      key: Parameters<typeof sortContacts>[1],
+      dir: "asc" | "desc",
+    ) => sortContacts(list, key, dir, today).map((c) => c.name);
     expect(order("lastContact", "desc")).toEqual(["Bo", "Ada", "Cy"]);
     expect(order("lastContact", "asc")).toEqual(["Ada", "Bo", "Cy"]);
     expect(order("nextDue", "asc")).toEqual(["Ada", "Bo", "Cy"]);

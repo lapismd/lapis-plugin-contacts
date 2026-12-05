@@ -58,7 +58,7 @@
     edit: (
       id: string,
       changes: Partial<Pick<FollowUp, "topic" | "direction" | "due">>,
-    ) => void;
+    ) => void | Promise<void>;
     onselect: (path: string) => void;
     follow: () => void;
   } = $props();

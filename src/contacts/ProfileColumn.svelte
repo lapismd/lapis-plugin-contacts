@@ -101,6 +101,23 @@
     }
   }
 
+  // Edits queue so each applies to the contact the previous one produced:
+  // a topic saved on blur and a direction chosen next must not clash.
+  let editTail: Promise<unknown> = Promise.resolve();
+  function editFollowUp(
+    id: string,
+    changes: Parameters<ContactsStore["edit"]>[2],
+  ) {
+    const run = editTail.then(async () => {
+      await tick();
+      await store.edit(contact, id, changes);
+      onchange();
+      await tick();
+    });
+    editTail = run.catch(() => undefined);
+    return run;
+  }
+
   async function toggleMarkdown() {
     if (!readingMarkdown || !draft) {
       onshowprofile();
@@ -278,8 +295,7 @@
           follow={onfollow}
           resolve={(id) =>
             apply(() => store.resolve(contact, id))}
-          edit={(id, changes) =>
-            apply(() => store.edit(contact, id, changes))}
+          edit={editFollowUp}
           reopen={(id) =>
             apply(() => store.reopen(contact, id))}
           remove={(id) =>

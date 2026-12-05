@@ -7,5 +7,35 @@
   "author": "Lapis Notes",
   "distribution": "first-party-external",
   "provenance": "official",
-  "enabledByDefault": false
+  "enabledByDefault": false,
+  "lapis": {
+    "manifestVersion": 1,
+    "runtime": {
+      "entries": {
+        "workspace": {
+          "path": "index.js",
+          "format": "esm",
+          "sharedDependencies": [
+            "@codemirror/state",
+            "@codemirror/view",
+            "@lapis-notes/api",
+            "@lapis-notes/api/editor",
+            "@lapismd/design-core/shadcn/button",
+            "@lapismd/design-core/shadcn/filter-builder",
+            "@lapismd/design-core/shadcn/popover",
+            "@lapismd/design-core/shadcn/select",
+            "svelte/renderer/5.56.10",
+            "svelte/renderer/5.56.10/attachments",
+            "svelte/renderer/5.56.10/events",
+            "svelte/renderer/5.56.10/internal/client",
+            "svelte/renderer/5.56.10/internal/disclose-version",
+            "svelte/renderer/5.56.10/internal/flags/legacy",
+            "svelte/renderer/5.56.10/reactivity",
+            "svelte/renderer/5.56.10/store"
+          ],
+          "requiresReloadOnUpdate": false
+        }
+      }
+    }
+  }
 }

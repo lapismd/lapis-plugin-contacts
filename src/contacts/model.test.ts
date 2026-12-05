@@ -137,7 +137,13 @@ describe("Markdown contacts", () => {
       due: "2026-12-08",
     });
     expect(pending(current())).toEqual([
-      { id, opened, topic: "Book venue", direction: "theirs", due: "2026-12-08" },
+      {
+        id,
+        opened,
+        topic: "Book venue",
+        direction: "theirs",
+        due: "2026-12-08",
+      },
     ]);
     expect(() => store.edit(current(), id, { topic: " " })).toThrow(
       "Enter a topic.",
@@ -150,9 +156,7 @@ describe("Markdown contacts", () => {
     store.open(current(), "Call", "theirs", "2026-12-08");
     const [call, book] = pending(current());
     store.resolve(current(), call.id);
-    expect(completed(current())).toEqual([
-      { ...call, resolved: store.today },
-    ]);
+    expect(completed(current())).toEqual([{ ...call, resolved: store.today }]);
     store.reopen(current(), call.id);
     expect(completed(current())).toEqual([]);
     expect(pending(current())).toEqual([call, book]);
@@ -164,7 +168,9 @@ describe("Markdown contacts", () => {
   it("files contacts into favourites or a group, skipping ones already there", () => {
     const { store, current } = setup();
     const contact = current();
-    expect(store.file([contact], { kind: "group", group: "Book club" })).toBe(1);
+    expect(store.file([contact], { kind: "group", group: "Book club" })).toBe(
+      1,
+    );
     expect(current().groups).toContain("Book club");
     expect(store.file([current()], { kind: "group", group: "Book club" })).toBe(
       0,
@@ -460,17 +466,19 @@ it("selects contacts like task rows: replace, toggle and range", () => {
     anchor: "d",
   });
   // Hidden ids fall out of the selection.
-  expect(resolveSelection(["a", "b"], ["a", "x"], "x", "b", "toggle")).toEqual(
-    { ids: ["a", "b"], anchor: "a" },
-  );
+  expect(resolveSelection(["a", "b"], ["a", "x"], "x", "b", "toggle")).toEqual({
+    ids: ["a", "b"],
+    anchor: "a",
+  });
   expect(selectionMode({ shiftKey: true, metaKey: true, ctrlKey: false })).toBe(
     "range",
   );
-  expect(selectionMode({ shiftKey: false, metaKey: false, ctrlKey: true })).toBe(
-    "toggle",
-  );
-  expect(parseDropTarget(dropTargetId({ kind: "group", group: "Book club" })))
-    .toEqual({ kind: "group", group: "Book club" });
+  expect(
+    selectionMode({ shiftKey: false, metaKey: false, ctrlKey: true }),
+  ).toBe("toggle");
+  expect(
+    parseDropTarget(dropTargetId({ kind: "group", group: "Book club" })),
+  ).toEqual({ kind: "group", group: "Book club" });
   expect(parseDropTarget("favourites")).toEqual({ kind: "favourites" });
   expect(parseDropTarget("group/")).toBeNull();
 });

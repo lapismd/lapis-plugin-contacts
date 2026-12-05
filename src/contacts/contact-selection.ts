@@ -34,7 +34,9 @@ export function resolveSelection(
     return {
       ids,
       anchor:
-        validAnchor && current.has(validAnchor) ? validAnchor : (ids[0] ?? null),
+        validAnchor && current.has(validAnchor)
+          ? validAnchor
+          : (ids[0] ?? null),
     };
   }
   const from = visible.indexOf(validAnchor ?? target);
@@ -46,7 +48,8 @@ export function resolveSelection(
 }
 
 /** A sidebar entry that accepts dropped contacts. */
-export type DropTarget = { kind: "favourites" } | { kind: "group"; group: string };
+export type DropTarget =
+  { kind: "favourites" } | { kind: "group"; group: string };
 
 export function dropTargetId(target: DropTarget) {
   return target.kind === "favourites" ? "favourites" : `group/${target.group}`;

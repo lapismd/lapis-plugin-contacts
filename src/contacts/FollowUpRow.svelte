@@ -28,7 +28,7 @@
     /** Saves a change straight away; throws to reject it. */
     onedit: (
       changes: Partial<Pick<FollowUp, "topic" | "direction" | "due">>,
-    ) => void;
+    ) => void | Promise<void>;
     onresolve: () => void;
     onreopen: () => void;
     onremove: () => void;
@@ -51,9 +51,9 @@
     topicInput?.select();
   }
 
-  function save(changes: Parameters<typeof onedit>[0]) {
+  async function save(changes: Parameters<typeof onedit>[0]) {
     try {
-      onedit(changes);
+      await onedit(changes);
       error = "";
       return true;
     } catch (e) {
@@ -63,7 +63,7 @@
   }
 
   /** Keeps a changed topic; an empty or unchanged one reverts quietly. */
-  function saveTopic() {
+  async function saveTopic() {
     const next = topic.trim();
     if (!next) topic = reply.topic;
     else if (next !== reply.topic) return save({ topic: next });
@@ -71,7 +71,7 @@
   }
 
   async function finish(keep: boolean) {
-    if (keep && !saveTopic()) return;
+    if (keep && !(await saveTopic())) return;
     onclose();
     await tick();
     titleButton?.focus();

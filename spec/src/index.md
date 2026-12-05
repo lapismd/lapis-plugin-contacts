@@ -1,6 +1,6 @@
 # Contacts
 
-Requirements 001–013 and 019–022 cover the standalone scaffold and in-memory review. Requirements 014–017 cover the vault-backed installed plugin and are implemented in `src/lib`; 018 covers packaging and 023 Google sync. See the [implementation handoff](implementation-handoff.md) for the first test and the [verification matrix](verification.md) for current evidence.
+Requirements 001–013 and 019–022 cover the standalone scaffold and in-memory review. Requirements 014–017 cover the vault-backed installed plugin and are implemented in `src/lib`; 018 covers packaging (built, consumer install pending) and 023 Google sync. See the [implementation handoff](implementation-handoff.md) for the first test and the [verification matrix](verification.md) for current evidence.
 
 ## LPC-REQ-001 — Standalone preview
 

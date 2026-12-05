@@ -931,7 +931,8 @@ dl > div {
   opacity: 0;
   transition: opacity 140ms ease;
 }
-.contact-name-row .ui-avatar-picker__trigger:is(:hover, :focus-visible)
+.contact-name-row
+  .ui-avatar-picker__trigger:is(:hover, :focus-visible)
   .ui-avatar-picker__edit {
   opacity: 1;
 }

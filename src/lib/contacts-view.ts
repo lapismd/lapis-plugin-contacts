@@ -1,7 +1,7 @@
 import { View, type App, type WorkspaceLeaf } from "@lapis-notes/api";
 import { mount, unmount } from "svelte";
 import type { ContactsStore } from "../contacts/model";
-import type { OpenMarkdownSession } from "../contacts/ContactMarkdownEditor.svelte";
+import type { OpenMarkdownSession } from "../contacts/markdown-session-types";
 import ContactsShell from "../contacts/ContactsShell.svelte";
 
 export const CONTACTS_VIEW_TYPE = "contacts";
