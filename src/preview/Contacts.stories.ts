@@ -130,10 +130,7 @@ export const DirectoryNavigation: Story = {
   },
 };
 /** Empty form sections start collapsed; expand one before using it. */
-async function openSection(
-  form: ReturnType<typeof within>,
-  title: string,
-) {
+async function openSection(form: ReturnType<typeof within>, title: string) {
   const expand = form.queryByRole("button", { name: `Expand ${title}` });
   if (expand) await userEvent.click(expand);
 }
@@ -556,14 +553,18 @@ export const EditFollowUp: Story = {
         )!,
     );
     await userEvent.click(replies.getByRole("button", { name: "Done" }));
-    const row = within(replies.getByText("Roadmap sign-off").closest(".reply")!);
+    const row = within(
+      replies.getByText("Roadmap sign-off").closest(".reply")!,
+    );
     await expect(row.getByText("Waiting on them")).toBeVisible();
     await expect(row.getByText("Due in 4 days")).toBeVisible();
     await expect(
       row.getByRole("button", { name: "Roadmap sign-off" }),
     ).toHaveFocus();
     // Escape abandons a topic edit; an empty topic is never saved.
-    await userEvent.click(row.getByRole("button", { name: "Roadmap sign-off" }));
+    await userEvent.click(
+      row.getByRole("button", { name: "Roadmap sign-off" }),
+    );
     await userEvent.clear(
       replies.getByRole("textbox", { name: "Follow-up topic" }),
     );
@@ -594,7 +595,9 @@ export const CompletedAndDeletedFollowUps: Story = {
     const done = within(
       replies.getByRole("group", { name: "Completed follow-ups" }),
     );
-    const reopen = done.getByRole("button", { name: "Reopen Roadmap feedback" });
+    const reopen = done.getByRole("button", {
+      name: "Reopen Roadmap feedback",
+    });
     await expect(reopen).toHaveAttribute("aria-pressed", "true");
     await expect(done.getByText("Completed 2026-12-05")).toBeVisible();
     await userEvent.click(reopen);
@@ -663,7 +666,9 @@ export const DragContactsToGroups: Story = {
     await expect(friends).toHaveTextContent("3");
     // Rows show their groups as chips and favourites as a trailing star.
     // TagList keeps inert measuring copies, so check the list as a whole.
-    const amaraGroups = c.getByRole("list", { name: "Groups for Amara Okafor" });
+    const amaraGroups = c.getByRole("list", {
+      name: "Groups for Amara Okafor",
+    });
     await expect(amaraGroups).toBeVisible();
     await expect(amaraGroups).toHaveTextContent("Work");
     await expect(
@@ -702,9 +707,10 @@ export const DragContactsToGroups: Story = {
     await expect(
       within(row("Theo Ellis")).getByRole("img", { name: "Favourite" }),
     ).toBeVisible();
-    await expect(
-      c.getByText("Added Theo Ellis to Favourites"),
-    ).toHaveAttribute("role", "status");
+    await expect(c.getByText("Added Theo Ellis to Favourites")).toHaveAttribute(
+      "role",
+      "status",
+    );
   },
 };
 
@@ -874,7 +880,11 @@ export const RawMarkdown: Story = {
     const header = within(
       c.getByRole("button", { name: "Close profile" }).closest("header")!,
     );
-    for (const label of ["Favourite", "Edit contact details", "Close profile"]) {
+    for (const label of [
+      "Favourite",
+      "Edit contact details",
+      "Close profile",
+    ]) {
       const button = header.getByRole("button", { name: label, exact: true });
       await expect(button.textContent?.trim()).toBe("");
       await expect(button).toHaveAttribute("title", label);
@@ -889,9 +899,7 @@ export const RawMarkdown: Story = {
     const toggle = header.getByRole("button", { name: "Edit Markdown" });
     await expect(toggle.textContent?.trim()).toBe("");
     await expect(toggle).toHaveAttribute("title", "Edit Markdown");
-    await expect(
-      toggle.querySelector("svg.lucide-pencil"),
-    ).toBeInTheDocument();
+    await expect(toggle.querySelector("svg.lucide-pencil")).toBeInTheDocument();
     await userEvent.click(toggle);
     const preview = header.getByRole("button", { name: "Preview contact" });
     await expect(
@@ -1302,15 +1310,13 @@ export const GoogleContact: Story = {
     );
     const files = new DataTransfer();
     files.items.add(new File([png], "clara.png", { type: "image/png" }));
-    upload
-      .closest("label")!
-      .dispatchEvent(
-        new DragEvent("drop", {
-          dataTransfer: files,
-          bubbles: true,
-          cancelable: true,
-        }),
-      );
+    upload.closest("label")!.dispatchEvent(
+      new DragEvent("drop", {
+        dataTransfer: files,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
     await waitFor(() =>
       expect(page.getByRole("button", { name: "Remove avatar" })).toBeEnabled(),
     );

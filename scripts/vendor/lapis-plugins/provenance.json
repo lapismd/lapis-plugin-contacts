@@ -1,0 +1,8 @@
+{
+  "repository": "https://github.com/lapismd/lapis-plugins",
+  "commit": "5c3c7e4c5fb6ee6ebbad6e12c55f3e23f1c0749e",
+  "sha256": {
+    "scripts/registry-media-compositor.mjs": "adb5e891846522f8cc916bd2a774e3ee922f2712cf7c50dceaf22d4452dff5b9",
+    "LICENSE.md": "29e4009c5bc38208055dcc65a9a2bc7a2af8b8c4b4bf141b6598139980b2b371"
+  }
+}

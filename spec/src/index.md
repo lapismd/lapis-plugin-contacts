@@ -259,3 +259,14 @@ Requirements 001–013 and 019–022 cover the standalone scaffold and in-memory
 - Opening a profile and changing a favourite writes the contact's Markdown file in that vault and preserves untouched frontmatter and notes.
 - Files created or deleted in the vault appear in and leave the directory without reloading.
 - Disabling and re-enabling the plugin leaves exactly one open command, and the embedded directory adds no second main landmark.
+
+## LPC-REQ-025 — Registry screenshots
+
+**Requirement.** The registry listing MUST use committed screenshots generated from package-owned stories of the full workspace shell.
+
+### Acceptance details
+
+- `registry.json` names a banner, an overview and gallery cards, each with alt text and a fixed `Plugins/Contacts/Registry Screenshots` story ID.
+- Each story renders Contacts in the Lapis workspace shell with fictional review data and the fixed review date.
+- `pnpm registry:media:capture` writes preview, full, light and dark WebP files under `registry-assets/`, and `pnpm registry:media:check` fails when any committed file is stale.
+- Capturing never changes Visual Delta baselines.

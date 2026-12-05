@@ -35,37 +35,38 @@ addresses:
     postalCode: BS1 5DB
     country: United Kingdom
     formattedValue: 8 Harbour Walk, Bristol BS1 5DB, United Kingdom
-    start: '2021-03-01'
-    end: '2027-02-28'
+    start: "2021-03-01"
+    end: "2027-02-28"
 birthdays:
-  - date: {year: 1988, month: 6, day: 14}
+  - date: { year: 1988, month: 6, day: 14 }
     text: Celebrates with a studio lunch
 significantDates:
   - label: Joined Fieldwork Studio
-    date: '2021-03-01'
+    date: "2021-03-01"
 relatedPeople: [contacts/e2d32dc4-0e5a-4268-b7ec-e33e96f69a8b]
 groups: [Work]
 favourite: true
 interactions:
-  - date: '2026-12-03'
+  - date: "2026-12-03"
     channel: Video call
     note: Walked through the winter research programme.
-  - date: '2026-11-27'
+  - date: "2026-11-27"
     channel: Email
     note: Shared the interview notes and agreed on a first review.
-  - date: '2026-11-19'
+  - date: "2026-11-19"
     channel: Coffee
     note: Compared ideas for the winter workshop over coffee.
 followUps:
   - id: first
     topic: Roadmap feedback
     direction: mine
-    opened: '2026-11-28'
-    due: '2026-12-02'
+    opened: "2026-11-28"
+    due: "2026-12-02"
   - id: second
     topic: Workshop availability
     direction: theirs
-    opened: '2026-12-03'
-    due: '2026-12-10'
+    opened: "2026-12-03"
+    due: "2026-12-10"
 ---
+
 Send the revised research outline after the next studio review.

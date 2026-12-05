@@ -9,9 +9,180 @@
     "logo": {
       "alt": "Address book with a circled portrait and blue index tab",
       "images": {
-        "light": { "path": "registry-assets/icon-light.png" },
-        "dark": { "path": "registry-assets/icon-dark.png" }
+        "light": {
+          "path": "registry-assets/icon-light.png"
+        },
+        "dark": {
+          "path": "registry-assets/icon-dark.png"
+        }
       }
     }
-  }
+  },
+  "media": {
+    "banner": {
+      "alt": "Contacts directory beside an open profile in the Lapis workspace, with Explorer, group filters and a pending reply.",
+      "images": {
+        "preview": {
+          "path": "registry-assets/banner.preview.webp"
+        },
+        "full": {
+          "path": "registry-assets/banner.full.webp"
+        },
+        "light": {
+          "path": "registry-assets/banner.light.webp"
+        },
+        "dark": {
+          "path": "registry-assets/banner.dark.webp"
+        }
+      },
+      "capture": {
+        "storyId": "plugins-contacts-registry-screenshots--directory-and-profile",
+        "focus": "full-shell"
+      }
+    },
+    "overview": {
+      "alt": "Contacts profile with pending replies and the activity timeline in the Lapis workspace.",
+      "images": {
+        "preview": {
+          "path": "registry-assets/overview.preview.webp"
+        },
+        "full": {
+          "path": "registry-assets/overview.full.webp"
+        },
+        "light": {
+          "path": "registry-assets/overview.light.webp"
+        },
+        "dark": {
+          "path": "registry-assets/overview.dark.webp"
+        }
+      },
+      "capture": {
+        "storyId": "plugins-contacts-registry-screenshots--pending-replies",
+        "focus": "full-shell"
+      }
+    }
+  },
+  "gallery": [
+    {
+      "alt": "Contacts directory beside an open profile in the Lapis workspace, with Explorer, group filters and a pending reply.",
+      "images": {
+        "preview": {
+          "path": "registry-assets/gallery/directory.preview.webp"
+        },
+        "full": {
+          "path": "registry-assets/gallery/directory.full.webp"
+        },
+        "light": {
+          "path": "registry-assets/gallery/directory.light.webp"
+        },
+        "dark": {
+          "path": "registry-assets/gallery/directory.dark.webp"
+        }
+      },
+      "capture": {
+        "storyId": "plugins-contacts-registry-screenshots--directory-and-profile",
+        "focus": "full-shell"
+      },
+      "id": "directory",
+      "card": {
+        "headline": [
+          {
+            "text": "Keep everyone",
+            "tone": "neutral"
+          },
+          {
+            "text": "in one directory",
+            "tone": "cyan"
+          }
+        ],
+        "description": [
+          {
+            "text": "People as Markdown files.",
+            "tone": "neutral"
+          }
+        ]
+      }
+    },
+    {
+      "alt": "Contacts profile with pending replies and the activity timeline in the Lapis workspace.",
+      "images": {
+        "preview": {
+          "path": "registry-assets/gallery/replies.preview.webp"
+        },
+        "full": {
+          "path": "registry-assets/gallery/replies.full.webp"
+        },
+        "light": {
+          "path": "registry-assets/gallery/replies.light.webp"
+        },
+        "dark": {
+          "path": "registry-assets/gallery/replies.dark.webp"
+        }
+      },
+      "capture": {
+        "storyId": "plugins-contacts-registry-screenshots--pending-replies",
+        "focus": "full-shell"
+      },
+      "id": "replies",
+      "card": {
+        "headline": [
+          {
+            "text": "Never lose track",
+            "tone": "neutral"
+          },
+          {
+            "text": "of a pending reply",
+            "tone": "cyan"
+          }
+        ],
+        "description": [
+          {
+            "text": "Due dates for both directions.",
+            "tone": "neutral"
+          }
+        ]
+      }
+    },
+    {
+      "alt": "Inline contact editor with name, avatar, contact details and optional sections in the Lapis workspace.",
+      "images": {
+        "preview": {
+          "path": "registry-assets/gallery/editor.preview.webp"
+        },
+        "full": {
+          "path": "registry-assets/gallery/editor.full.webp"
+        },
+        "light": {
+          "path": "registry-assets/gallery/editor.light.webp"
+        },
+        "dark": {
+          "path": "registry-assets/gallery/editor.dark.webp"
+        }
+      },
+      "capture": {
+        "storyId": "plugins-contacts-registry-screenshots--edit-contact",
+        "focus": "full-shell"
+      },
+      "id": "editor",
+      "card": {
+        "headline": [
+          {
+            "text": "Edit details",
+            "tone": "neutral"
+          },
+          {
+            "text": "right where you read",
+            "tone": "cyan"
+          }
+        ],
+        "description": [
+          {
+            "text": "Structured fields, Markdown notes.",
+            "tone": "neutral"
+          }
+        ]
+      }
+    }
+  ],
+  "documentationUrl": "https://github.com/lapismd/lapis-plugin-contacts#readme"
 }
