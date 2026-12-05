@@ -572,6 +572,22 @@ export const EditContact: Story = {
     ).toHaveAttribute("data-ui-component", "add-section-chooser");
   },
 };
+
+function markdownGutterLayout(scroller: Element) {
+  const gutters = scroller.querySelector(":scope > .cm-gutters")!;
+  const handles = gutters.querySelector(".mira-block-controls-gutter")!;
+  const numbers = gutters.querySelector(".cm-lineNumbers")!;
+  const folds = gutters.querySelector(".cm-foldGutter");
+  return {
+    handlesWidth: handles.getBoundingClientRect().width,
+    numbersWidth: numbers.getBoundingClientRect().width,
+    gap:
+      numbers.getBoundingClientRect().left -
+      handles.getBoundingClientRect().right,
+    foldWidth: folds?.getBoundingClientRect().width ?? 0,
+  };
+}
+
 export const RawMarkdown: Story = {
   args: { initialPath },
   play: async ({ canvasElement }) => {
@@ -618,12 +634,48 @@ export const RawMarkdown: Story = {
     const scroller = live.closest(".cm-scroller")!;
     await expect(cm).toHaveClass("markdown-live-preview-mode");
     await expect(getComputedStyle(scroller).padding).toBe("0px");
+    const liveGutters = markdownGutterLayout(scroller);
     await userEvent.click(source);
     const editor = await raw().findByRole("textbox", {
       name: "Markdown source editor",
     });
     await expect(cm).toHaveClass("markdown-source-mode");
     await expect(getComputedStyle(scroller).padding).toBe("0px");
+    await expect(getComputedStyle(cm).paddingBlockEnd).toBe("0px");
+    for (const gutters of [liveGutters, markdownGutterLayout(scroller)]) {
+      await expect(gutters.handlesWidth).toBeGreaterThan(0);
+      await expect(gutters.numbersWidth).toBeGreaterThan(0);
+      await expect({ gap: gutters.gap, foldWidth: gutters.foldWidth }).toEqual({
+        gap: 0,
+        foldWidth: 0,
+      });
+    }
+    const { EditorView } = await import("@codemirror/view");
+    const { setDiagnostics } = await import("@lapis-notes/api/editor");
+    const view = EditorView.findFromDOM(editor)!;
+    view.dispatch(
+      setDiagnostics(view.state, [
+        { from: 0, to: 3, severity: "warning", message: "Review frontmatter" },
+      ]),
+    );
+    const marker = scroller.querySelector(
+      ".cm-gutter-lint .cm-lint-marker-warning",
+    );
+    await expect(marker).toBeVisible();
+    await expect(markdownGutterLayout(scroller).gap).toBeGreaterThan(0);
+    view.dispatch(setDiagnostics(view.state, []));
+    await expect(markdownGutterLayout(scroller).gap).toBe(0);
+    const emailLine = within(editor)
+      .getByText("emails", { exact: true })
+      .closest<HTMLElement>(".cm-line")!;
+    await userEvent.click(
+      within(emailLine).getByRole("button", { name: "Collapse section" }),
+    );
+    await expect(editor).not.toHaveTextContent("amara.okafor@example.org");
+    await userEvent.click(
+      within(emailLine).getByRole("button", { name: "Expand section" }),
+    );
+    await expect(editor).toHaveTextContent("amara.okafor@example.org");
     await userEvent.click(editor);
     await expect(getComputedStyle(editor).outlineStyle).toBe("none");
     await expect(
@@ -636,6 +688,12 @@ export const RawMarkdown: Story = {
     );
     await expect(cm).toHaveClass("markdown-live-preview-mode");
     await expect(live).toHaveTextContent("Draft notes");
+    await userEvent.click(
+      within(live).getByRole("button", { name: "Expand properties" }),
+    );
+    await userEvent.click(
+      within(live).getByRole("button", { name: "Collapse properties" }),
+    );
     await userEvent.click(source);
     editor.focus();
     const modifier = /Mac/.test(navigator.platform) ? "Meta" : "Control";

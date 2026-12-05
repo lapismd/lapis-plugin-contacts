@@ -716,10 +716,19 @@ dl > div {
   overflow-wrap: anywhere;
   font-size: 0.75rem;
 }
-.raw-contact .contact-markdown-editor > .cm-editor {
+.raw-contact .contact-markdown-editor > .cm-editor[data-language="markdown"] {
   --file-margins-x: 0px;
   --file-margins-y: 0px;
   --file-line-width: 100%;
+  padding-block-end: 0;
+}
+.contact-markdown-editor
+  > .contact-editor-no-diagnostics
+  > .cm-scroller
+  > .cm-gutters
+  > .cm-gutter-lint {
+  width: 0;
+  overflow: hidden;
 }
 .raw-contact [data-mira-theme~="contacts"] {
   --mira-foreground: var(--ink);

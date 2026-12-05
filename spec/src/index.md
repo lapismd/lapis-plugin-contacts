@@ -124,8 +124,8 @@ Requirements 001–013 and 019–022 cover the standalone scaffold and in-memory
 
 ### Acceptance details
 
-- Editing starts in live preview and offers a true source mode.
-- Mode changes retain the document draft and its undo history.
+- Editing starts in live preview and switching to or from true source mode retains the draft and its undo history.
+- Both modes use inline fold controls and place block handles beside the line numbers when the document has no diagnostics.
 - The editor receives the contact path and Contacts surface context in both modes.
 - Both modes fill the column width with zero editor padding and no focus outline.
 
