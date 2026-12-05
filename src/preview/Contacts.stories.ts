@@ -26,6 +26,24 @@ export const Profile: Story = {
       c.getByRole("heading", { name: "Amara Okafor" }),
     ).toBeVisible();
     await expect(c.getAllByText("3 days overdue").length).toBeGreaterThan(0);
+    const profile = canvasElement.querySelector<HTMLElement>(".profile")!;
+    const avatar = profile.querySelector(".avatar")!.getBoundingClientRect();
+    const name = within(profile)
+      .getByRole("heading", { name: "Amara Okafor" })
+      .getBoundingClientRect();
+    const subtitle = profile
+      .querySelector(".subtitle")!
+      .getBoundingClientRect();
+    const tag = within(profile)
+      .getByText("Work", { selector: ".tags span" })
+      .getBoundingClientRect();
+    await expect(name.left).toBeGreaterThan(avatar.right);
+    await expect(subtitle.left).toBe(name.left);
+    await expect(subtitle.top).toBeGreaterThanOrEqual(name.bottom);
+    await expect(name.top).toBeLessThan(avatar.bottom);
+    await expect(tag.top).toBeGreaterThanOrEqual(
+      Math.max(avatar.bottom, subtitle.bottom),
+    );
   },
 };
 export const DirectoryNavigation: Story = {
@@ -96,7 +114,9 @@ export const NewDirectory: Story = {
     );
     await userEvent.click(dialog.getByRole("button", { name: "Save" }));
     await expect(c.getByRole("heading", { name: "Nia Gray" })).toBeVisible();
-    await userEvent.click(c.getByRole("button", { name: "Edit", exact: true }));
+    await userEvent.click(
+      c.getByRole("button", { name: "Edit contact details", exact: true }),
+    );
     dialog = within(c.getByRole("dialog"));
     await userEvent.type(dialog.getByLabelText("Organisation"), "Atlas");
     await userEvent.click(dialog.getByRole("button", { name: "Save" }));
@@ -228,7 +248,9 @@ export const ContactAuthoring: Story = {
   args: { initialPath },
   play: async ({ canvasElement }) => {
     const c = within(canvasElement);
-    await userEvent.click(c.getByRole("button", { name: "Edit", exact: true }));
+    await userEvent.click(
+      c.getByRole("button", { name: "Edit contact details", exact: true }),
+    );
     const d = within(c.getByRole("dialog"));
     const groups = d.getByRole("combobox", { name: "Groups" });
     await userEvent.type(groups, "Fri");
@@ -252,7 +274,9 @@ export const ContactAuthoring: Story = {
       editor,
       "---\nname: Amara Okafor\ngroups: [Friends, Book club]\n---\nNew paragraph",
     );
-    await userEvent.click(raw.getByRole("button", { name: "Save Markdown" }));
+    await userEvent.click(
+      await c.findByRole("button", { name: "Save Markdown and preview" }),
+    );
     await expect(
       await c.findByText(/New paragraph/, { selector: ".notes p" }),
     ).toBeVisible();
@@ -277,7 +301,9 @@ export const EditContact: Story = {
   args: { initialPath },
   play: async ({ canvasElement }) => {
     const c = within(canvasElement);
-    await userEvent.click(c.getByRole("button", { name: "Edit", exact: true }));
+    await userEvent.click(
+      c.getByRole("button", { name: "Edit contact details", exact: true }),
+    );
     const d = within(c.getByRole("dialog"));
     await waitFor(() =>
       expect(d.getByRole("combobox", { name: "Groups" })).toBeVisible(),
@@ -291,7 +317,34 @@ export const RawMarkdown: Story = {
   args: { initialPath },
   play: async ({ canvasElement }) => {
     const c = within(canvasElement);
-    await userEvent.click(c.getByRole("button", { name: "Edit Markdown" }));
+    const header = within(
+      c.getByRole("button", { name: "Close profile" }).closest("header")!,
+    );
+    for (const label of [
+      "Favourite",
+      "Edit contact details",
+      "Edit Markdown",
+      "Close profile",
+    ]) {
+      const button = header.getByRole("button", { name: label, exact: true });
+      await expect(button.textContent?.trim()).toBe("");
+      await expect(button).toHaveAttribute("title", label);
+    }
+    const toggle = header.getByRole("button", { name: "Edit Markdown" });
+    await expect(toggle.querySelector("svg.lucide-pencil")).toBeInTheDocument();
+    await userEvent.click(toggle);
+    const preview = header.getByRole("button", { name: "Preview contact" });
+    await expect(
+      preview.querySelector("svg.lucide-book-open"),
+    ).toBeInTheDocument();
+    preview.focus();
+    await userEvent.keyboard("{Enter}");
+    await expect(
+      c.getByRole("heading", { name: "Amara Okafor" }),
+    ).toBeVisible();
+    await userEvent.click(
+      header.getByRole("button", { name: "Edit Markdown" }),
+    );
     await expect(
       await within(
         c.getByRole("region", { name: "Raw contact Markdown" }),

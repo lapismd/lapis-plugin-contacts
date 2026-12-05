@@ -12,7 +12,6 @@
     Settings,
     Clock3,
     History,
-    X,
     MessageSquare,
     FileText,
     ChevronRight,
@@ -20,8 +19,7 @@
     CalendarClock,
   } from "@lucide/svelte";
   import Avatar from "./Avatar.svelte";
-  import RawContactEditor from "./RawContactEditor.svelte";
-  import Profile from "./Profile.svelte";
+  import ProfileColumn from "./ProfileColumn.svelte";
   import NavigationButton from "./NavigationButton.svelte";
   import GroupPicker from "./GroupPicker.svelte";
   import ContactForm from "./ContactForm.svelte";
@@ -76,7 +74,6 @@
   let form = $state<"create" | "edit" | "log" | "follow" | "settings" | null>(
     null,
   );
-  let rawPath = $state("");
   let root: HTMLElement;
   const contacts = $derived.by(() => {
     void revision;
@@ -108,7 +105,6 @@
     if (shell.mobile.resolvedMode === "mobile") shell.mobile.showMain(false);
   }
   function select(path: string, focus = true) {
-    if (selectedPath !== path) rawPath = "";
     selectedPath = path;
     if (!canvas.isSelected(0, path)) canvas.select(0, path);
     mainStage();
@@ -122,7 +118,6 @@
   }
   function closeProfile(focus = true) {
     const previous = selectedPath;
-    rawPath = "";
     selectedPath = "";
     canvas.clear();
     if (focus)
@@ -346,60 +341,20 @@
               </div></ColumnCanvas.Body
             >
           </ColumnCanvas.Column>
-          {#if current}<ColumnCanvas.Column
-              id="profile"
-              columnTitle="Contact profile"
-              ><ColumnCanvas.Header
-                ><ColumnCanvas.Title>Contact profile</ColumnCanvas.Title
-                ><ColumnCanvas.HeaderActions
-                  ><button
-                    class="action icon"
-                    aria-label="Close profile"
-                    onclick={() => closeProfile()}><X /></button
-                  ></ColumnCanvas.HeaderActions
-                ></ColumnCanvas.Header
-              >
-              <ColumnCanvas.Body
-                >{#if rawPath === current.path}
-                  <RawContactEditor
-                    path={current.path}
-                    source={store.source(current.path)}
-                    oncancel={() => (rawPath = "")}
-                    onsave={(draft, initial) => {
-                      if (current) {
-                        store.replaceSource(current.path, draft, initial);
-                        revision++;
-                        rawPath = "";
-                      }
-                    }}
-                  />
-                {:else}
-                  <Profile
-                    editRaw={() => {
-                      if (current) rawPath = current.path;
-                    }}
-                    contact={current}
-                    today={store.today}
-                    edit={() => (form = "edit")}
-                    follow={() => (form = "follow")}
-                    favourite={() => {
-                      if (current) {
-                        store.save(
-                          { ...current, favourite: !current.favourite },
-                          current,
-                        );
-                        revision++;
-                      }
-                    }}
-                    resolve={(id) => {
-                      if (current) {
-                        store.resolve(current, id);
-                        revision++;
-                      }
-                    }}
-                  />{/if}</ColumnCanvas.Body
-              >
-            </ColumnCanvas.Column>{/if}
+          {#if current}
+            <ColumnCanvas.Column id="profile" columnTitle="Contact profile">
+              {#key current.path}
+                <ProfileColumn
+                  contact={current}
+                  {store}
+                  onchange={() => revision++}
+                  onedit={() => (form = "edit")}
+                  onfollow={() => (form = "follow")}
+                  onclose={() => closeProfile()}
+                />
+              {/key}
+            </ColumnCanvas.Column>
+          {/if}
         </ColumnCanvas.Root>
       </AppShell.Body>
     </AppShell.Main>

@@ -234,7 +234,7 @@
   width: 1.8rem;
   padding: 0.25rem;
 }
-.action[aria-pressed="true"] {
+.contacts-canvas [data-ui-part="column-header-actions"] button[aria-pressed="true"] {
   color: var(--accent-ink);
   background: var(--tint);
 }
@@ -369,8 +369,6 @@
 .profile {
   padding: 0.8rem 0.75rem;
 }
-.identity,
-.identity-actions,
 .profile h3,
 .quick h3,
 .contact-form footer {
@@ -379,19 +377,27 @@
   gap: 0.45rem;
 }
 .identity {
-  justify-content: space-between;
-  margin-bottom: 0.7rem;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.65rem 0.8rem;
+  margin-bottom: 0.9rem;
+}
+.identity-text {
+  overflow-wrap: anywhere;
 }
 .subtitle {
   margin-top: 0.18rem;
 }
 .tags {
+  grid-column: 1 / -1;
   display: flex;
   flex-wrap: wrap;
   gap: 0.3rem;
-  margin: 0.6rem 0 0.9rem;
 }
 .tags span {
+  max-width: 100%;
+  overflow-wrap: anywhere;
   padding: 0.12rem 0.48rem;
   background: var(--tint);
   color: var(--accent-ink);
@@ -647,15 +653,8 @@ dl > div {
   padding: 0.65rem;
   min-width: 0;
 }
-.raw-contact header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
+.raw-contact h2 {
   margin-bottom: 0.65rem;
-  flex-wrap: wrap;
-}
-.raw-contact header h2 {
   overflow-wrap: anywhere;
   font-size: 0.75rem;
 }
