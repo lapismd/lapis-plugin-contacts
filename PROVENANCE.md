@@ -1,0 +1,1 @@
+The Contacts navigation, spacing, hover and selected states, header styling and column composition adapt the AGPL-3.0-or-later Tasks planner at revision [208a0295](https://github.com/lapismd/lapis-plugin-tasks/tree/208a02954177). The shell and column controls come from published Design Core exports. Contact records and correspondence in the preview are fictional.

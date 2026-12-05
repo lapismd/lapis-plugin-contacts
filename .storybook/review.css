@@ -1,0 +1,1 @@
+body:has(.contacts), #storybook-root:has(.contacts) { margin: 0; padding: 0 !important; width: 100%; height: 100dvh; overflow: hidden; }
