@@ -13,7 +13,8 @@
   import { onMount, untrack } from "svelte";
   import ChipAutocomplete from "@lapismd/design-core/forms/ChipAutocomplete.svelte";
   import { MarkdownComposer } from "@lapismd/design-core/chat";
-  import * as ColumnCanvas from "@lapismd/design-core/shadcn/column-canvas";
+  import FollowUpDuePicker from "./FollowUpDuePicker.svelte";
+  import SegmentedControl from "@lapismd/design-core/forms/SegmentedControl.svelte";
   import FormField from "@lapismd/design-core/forms/FormField.svelte";
   import { Button } from "@lapismd/design-core/shadcn/button";
   import ContactMethodsForm from "./ContactMethodsForm.svelte";
@@ -21,6 +22,7 @@
   import {
     addDays,
     blankProfile,
+    directionLabel,
     type Contact,
     type Direction,
     type ContactsStore,
@@ -58,10 +60,12 @@
   let notes = $state(untrack(() => contact?.notes ?? ""));
   let formElement: HTMLFormElement;
   let error = $state("");
+  let direction = $state<Direction>("mine");
+  let due = $state(untrack(() => addDays(store.today, store.interval)));
   onMount(() =>
     formElement
       .querySelector<HTMLInputElement>("input")
-      ?.focus({ preventScroll: true }),
+      ?.focus({ preventScroll: kind !== "follow" }),
   );
   function submit(event: SubmitEvent) {
     event.preventDefault();
@@ -95,12 +99,7 @@
           note: field("note").trim(),
         });
       if (kind === "follow" && contact)
-        store.open(
-          contact,
-          field("topic"),
-          field("direction") as Direction,
-          field("due"),
-        );
+        store.open(contact, field("topic"), direction, due);
 
       ondone(path);
     } catch (e) {
@@ -109,124 +108,120 @@
   }
 </script>
 
-<ColumnCanvas.Header><ColumnCanvas.Title /></ColumnCanvas.Header>
-<ColumnCanvas.Body>
-  <form
-    aria-label={formTitles[kind]}
-    bind:this={formElement}
-    onsubmit={submit}
-    class="contact-form"
-  >
-    {#if contact}<h2>{formTitles[kind]}</h2>{/if}
-    <div class="ui-structured-form">
-      {#if kind === "create" || kind === "edit"}
-        <FormField label="Name"
-          ><input name="name" required value={contact?.name ?? ""} /></FormField
-        >
-        <FormField label="Role"
-          ><input name="role" value={contact?.role ?? ""} /></FormField
-        >
-        <FormField label="Organisation"
-          ><input
-            name="organisation"
-            value={contact?.organisation ?? ""}
-          /></FormField
-        >
-        <FormField as="div" label="Groups">
-          <ChipAutocomplete
-            embedded
-            showLabel={false}
-            label="Groups"
-            value={groupValues}
-            suggestions={groupOptions}
-            uppercase={false}
-            placeholder="Find or create a group…"
-            onChange={(next) => {
-              groupValues = next;
-            }}
-          />
-        </FormField>
-      {:else if kind === "log"}
-        <FormField label="Date"
-          ><input
-            name="date"
-            type="date"
-            required
-            value={store.today}
-            max={store.today}
-          /></FormField
-        >
-        <FormField label="Channel"
-          ><select name="channel">
-            {#each ["Email", "Message", "Phone call", "Video call", "Meeting", "Coffee", "Other"] as channel}<option
-                >{channel}</option
-              >{/each}
-          </select></FormField
-        >
-        <FormField label="Note"
-          ><textarea name="note" rows="3"></textarea></FormField
-        >
-      {:else if kind === "follow"}
-        <FormField label="Topic"><input required name="topic" /></FormField>
-        <FormField label="Direction"
-          ><select name="direction"
-            ><option value="mine">I owe a reply</option><option value="theirs"
-              >Waiting on them</option
-            ></select
-          ></FormField
-        >
-        <FormField label="Due date"
-          ><input
-            name="due"
-            type="date"
-            required
-            value={addDays(store.today, store.interval)}
-          /></FormField
-        >
-      {:else}
-        <FormField label="Contacts folder"
-          ><input
-            name="folder"
-            value={"/" + store.folder}
-            required
-          /></FormField
-        >
-        <FormField label="Default reply interval (days)"
-          ><input
-            type="number"
-            min="0"
-            max="3650"
-            name="days"
-            required
-            value={store.interval}
-          /></FormField
-        >
-      {/if}
-    </div>
+<form
+  aria-label={formTitles[kind]}
+  bind:this={formElement}
+  onsubmit={submit}
+  class="contact-form"
+  class:follow-form={kind === "follow"}
+>
+  {#if contact && kind !== "follow"}<h2>{formTitles[kind]}</h2>{/if}
+  <div class="ui-structured-form">
     {#if kind === "create" || kind === "edit"}
-      <ContactMethodsForm bind:methods />
-      <section aria-label="Contact notes">
-        <h3>Markdown notes</h3>
-        <MarkdownComposer
-          class="contact-notes-composer"
-          bind:value={notes}
-          presentation="framed"
-          label="Notes composer"
-          inputLabel="Markdown notes"
-          placeholder="Write a note…"
-          showSendButton={false}
-          showHint={false}
-          submitOnEnter={false}
-          onSubmit={() => formElement.requestSubmit()}
-        />
-      </section>
-    {/if}
-    {#if error}<p role="alert">{error}</p>{/if}
-    <footer>
-      <Button variant="outline" size="sm" type="button" onclick={oncancel}
-        >Cancel</Button
+      <FormField label="Name"
+        ><input name="name" required value={contact?.name ?? ""} /></FormField
       >
-      <Button size="sm" type="submit">Save</Button>
-    </footer>
-  </form>
-</ColumnCanvas.Body>
+      <FormField label="Role"
+        ><input name="role" value={contact?.role ?? ""} /></FormField
+      >
+      <FormField label="Organisation"
+        ><input
+          name="organisation"
+          value={contact?.organisation ?? ""}
+        /></FormField
+      >
+      <FormField as="div" label="Groups">
+        <ChipAutocomplete
+          embedded
+          showLabel={false}
+          label="Groups"
+          value={groupValues}
+          suggestions={groupOptions}
+          uppercase={false}
+          placeholder="Find or create a group…"
+          onChange={(next) => {
+            groupValues = next;
+          }}
+        />
+      </FormField>
+    {:else if kind === "log"}
+      <FormField label="Date"
+        ><input
+          name="date"
+          type="date"
+          required
+          value={store.today}
+          max={store.today}
+        /></FormField
+      >
+      <FormField label="Channel"
+        ><select name="channel">
+          {#each ["Email", "Message", "Phone call", "Video call", "Meeting", "Coffee", "Other"] as channel}<option
+              >{channel}</option
+            >{/each}
+        </select></FormField
+      >
+      <FormField label="Note"
+        ><textarea name="note" rows="3"></textarea></FormField
+      >
+    {:else if kind === "follow"}
+      <FormField label="Topic"><input required name="topic" /></FormField>
+      <FormField as="div" label="Direction" align="center">
+        <SegmentedControl
+          value={direction}
+          options={["mine", "theirs"]}
+          labels={{
+            mine: directionLabel("mine"),
+            theirs: directionLabel("theirs"),
+          }}
+          ariaLabel="Reply direction"
+          onChange={(value) => {
+            if (value === "mine" || value === "theirs") direction = value;
+          }}
+        />
+      </FormField>
+      <FormField as="div" label="Due date" align="center">
+        <FollowUpDuePicker bind:value={due} today={store.today} />
+      </FormField>
+    {:else}
+      <FormField label="Contacts folder"
+        ><input name="folder" value={"/" + store.folder} required /></FormField
+      >
+      <FormField label="Default reply interval (days)"
+        ><input
+          type="number"
+          min="0"
+          max="3650"
+          name="days"
+          required
+          value={store.interval}
+        /></FormField
+      >
+    {/if}
+  </div>
+  {#if kind === "create" || kind === "edit"}
+    <ContactMethodsForm bind:methods />
+    <section aria-label="Contact notes">
+      <h3>Markdown notes</h3>
+      <MarkdownComposer
+        class="contact-notes-composer"
+        bind:value={notes}
+        presentation="framed"
+        label="Notes composer"
+        inputLabel="Markdown notes"
+        placeholder="Write a note…"
+        showSendButton={false}
+        showHint={false}
+        submitOnEnter={false}
+        onSubmit={() => formElement.requestSubmit()}
+      />
+    </section>
+  {/if}
+  {#if error}<p role="alert">{error}</p>{/if}
+  <footer>
+    <Button variant="outline" size="sm" type="button" onclick={oncancel}
+      >Cancel</Button
+    >
+    <Button size="sm" type="submit">Save</Button>
+  </footer>
+</form>

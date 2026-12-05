@@ -10,6 +10,8 @@
     CornerDownLeft,
   } from "@lucide/svelte";
   import { MarkdownPreview } from "@lapismd/mira/preview";
+  import ContactForm from "./ContactForm.svelte";
+  import type { ContactsStore } from "./model";
   import Avatar from "./Avatar.svelte";
   import { methodKinds, methodInfo, methodHref } from "./contact-methods";
   const icons = { emails: Mail, phones: Phone, urls: LinkIcon };
@@ -23,15 +25,23 @@
   } from "./model";
   let {
     contact,
-    today,
+    store,
+    followOpen,
+    onfollowclose,
+    onfollowsave,
     resolve,
     follow,
   }: {
     contact: Contact;
-    today: string;
+    store: ContactsStore;
+    followOpen: boolean;
+    onfollowclose: () => void;
+    onfollowsave: () => void;
     resolve: (id: string) => void;
     follow: () => void;
   } = $props();
+  const followId = $props.id();
+  const today = $derived(store.today);
   const open = $derived(pending(contact));
   const last = $derived(timeline(contact)[0]);
 </script>
@@ -80,7 +90,23 @@
           onclick={() => resolve(reply.id)}><Check /></button
         >
       </div>{:else}<p class="muted">No pending replies.</p>{/each}
-    <button class="text-action" onclick={follow}>Add follow-up</button>
+    <button
+      class="text-action"
+      onclick={follow}
+      aria-expanded={followOpen}
+      aria-controls={followId}>Add follow-up</button
+    >
+    <div id={followId}>
+      {#if followOpen}
+        <ContactForm
+          kind="follow"
+          {contact}
+          {store}
+          ondone={onfollowsave}
+          oncancel={onfollowclose}
+        />
+      {/if}
+    </div>
   </section>
   <section>
     <h3>Contact details</h3>

@@ -2,10 +2,21 @@
 // dependencies used by Mira's Markdown pipeline before the browser starts.
 export const browserDependencies = {
   noDiscovery: true,
-  exclude: ["@lapismd/design-core", "@lapismd/mira"],
+  exclude: [
+    "@lapismd/design-core",
+    "@lapismd/mira",
+    "@lapis-notes/api",
+    "@lapis-notes/ui",
+    "@lapis-notes/markdown",
+  ],
   include: [
+    "@lapis-notes/api > @iconify/utils",
+    "@lapis-notes/api > eventemitter3",
+    "@lapis-notes/api > @iconify/utils > debug",
+    "@lapis-notes/markdown > @lapismd/mira-plugin-mermaid > mermaid",
     "aria-query",
     "bits-ui",
+    "@internationalized/date",
     "react",
     "react-dom/client",
     "storybook > @testing-library/dom",
