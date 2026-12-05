@@ -22,6 +22,51 @@ function setup() {
   return { store, current: () => store.list()[0] };
 }
 describe("Markdown contacts", () => {
+  it("reads legacy contact details and migrates only an edited list", () => {
+    const path = "contacts/anne.md";
+    const source =
+      "---\nname: Anne\nemail: old@example.org\nphone: '+44 1234'\n# retained\ncustom: yes\n---\nNotes";
+    const store = new MemoryContacts({ [path]: source }, "2026-12-05");
+    const contact = store.list()[0];
+    expect(contact.emails).toEqual([{ label: "", value: "old@example.org" }]);
+    const emails = [
+      ...contact.emails,
+      { label: "Work", value: "team@example.org" },
+    ];
+    const urls = [{ label: "Portfolio", value: "https://example.org/work" }];
+    store.save({ ...contact, emails, urls }, contact);
+    expect(store.list()[0]).toMatchObject({
+      emails,
+      urls,
+      phones: [{ label: "", value: "+44 1234" }],
+    });
+    expect(store.source(path)).not.toMatch(/^email:/m);
+    expect(store.source(path)).toContain("phone: '+44 1234'");
+    expect(store.source(path)).toContain("# retained");
+    expect(matches(store.list()[0], "all", "team@example.org")).toBe(true);
+    const edited = store.list()[0];
+    store.save({ ...edited, phones: [], emails: [], urls: [] }, edited);
+    expect(store.source(path)).not.toMatch(/^(phones?|emails?|urls):/m);
+  });
+  it("rejects an invalid method list or website without replacing the original", () => {
+    const { store, current } = setup();
+    const path = current().path,
+      original = store.source(path);
+    for (const field of [
+      "phones: nope",
+      "emails: [{label: Work}]",
+      "urls: [{value: 'javascript:alert(1)'}]",
+    ]) {
+      expect(() =>
+        store.replaceSource(
+          path,
+          "---\nname: Anne\n" + field + "\n---\n",
+          original,
+        ),
+      ).toThrow();
+      expect(store.source(path)).toBe(original);
+    }
+  });
   it("round trips the note body and keeps unknown frontmatter when edited", () => {
     const { store, current } = setup();
     const c = current();

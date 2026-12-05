@@ -1,4 +1,10 @@
 import { parse, parseDocument, stringify } from "yaml";
+import {
+  methodInfo,
+  methodKinds,
+  readMethods,
+  type ContactMethods,
+} from "./contact-methods";
 
 export type Direction = "mine" | "theirs";
 export type Interaction = { date: string; channel: string; note: string };
@@ -10,12 +16,10 @@ export type FollowUp = {
   due: string;
   resolved?: string;
 };
-export type Profile = {
+export type Profile = ContactMethods & {
   name: string;
   role: string;
   organisation: string;
-  email: string;
-  phone: string;
   groups: string[];
   favourite: boolean;
   notes: string;
@@ -29,8 +33,9 @@ export const blankProfile = (): Profile => ({
   name: "",
   role: "",
   organisation: "",
-  email: "",
-  phone: "",
+  emails: [],
+  phones: [],
+  urls: [],
   groups: [],
   favourite: false,
   notes: "",
@@ -43,7 +48,7 @@ export function readContact(path: string, source: string): Contact {
   const fields = parse(parts[1]);
   if (typeof fields?.name !== "string" || !fields.name.trim())
     throw Error("Missing name in " + path);
-  for (const key of ["role", "organisation", "email", "phone"]) {
+  for (const key of ["role", "organisation"]) {
     if (key in fields && typeof fields[key] !== "string")
       throw Error(key + " must be text.");
   }
@@ -87,11 +92,15 @@ export function readContact(path: string, source: string): Contact {
     epoch(item.due);
     if (item.resolved !== undefined) epoch(item.resolved);
   }
+  const { email, phone, ...metadata } = fields;
   return {
     ...blankProfile(),
     interactions: [],
     followUps: [],
-    ...fields,
+    ...metadata,
+    emails: readMethods("emails", fields.emails, email),
+    phones: readMethods("phones", fields.phones, phone),
+    urls: readMethods("urls", fields.urls),
     path,
     notes: source.slice(parts[0].length),
   };
@@ -101,7 +110,11 @@ export function writeContact({
   notes,
   ...frontmatter
 }: Contact): string {
-  return "---\n" + stringify(frontmatter, { lineWidth: 0 }) + "---\n" + notes;
+  const fields: Record<string, unknown> = { ...frontmatter };
+  for (const kind of methodKinds) {
+    if (!frontmatter[kind].length) delete fields[kind];
+  }
+  return "---\n" + stringify(fields, { lineWidth: 0 }) + "---\n" + notes;
 }
 const MS_PER_DAY = 86400000;
 function epoch(value: string) {
@@ -164,7 +177,9 @@ export function matches(contact: Contact, filter: string, search: string) {
     contact.name,
     contact.role,
     contact.organisation,
-    contact.email,
+    ...methodKinds.flatMap((kind) =>
+      contact[kind].flatMap((entry) => [entry.label, entry.value]),
+    ),
     ...contact.groups,
   ]
     .join(" ")
@@ -216,6 +231,9 @@ export class MemoryContacts {
       followUps: [],
       ...existing,
       ...profile,
+      emails: readMethods("emails", profile.emails),
+      phones: readMethods("phones", profile.phones),
+      urls: readMethods("urls", profile.urls),
       name,
       path,
     });
@@ -247,8 +265,6 @@ export class MemoryContacts {
     // comments and scalar styles survive a form edit.
     for (const key of [
       "name",
-      "email",
-      "phone",
       "organisation",
       "role",
       "groups",
@@ -258,6 +274,14 @@ export class MemoryContacts {
     ] as const) {
       if (JSON.stringify(previous[key]) !== JSON.stringify(contact[key]))
         document.set(key, contact[key]);
+    }
+    for (const kind of methodKinds) {
+      if (JSON.stringify(previous[kind]) === JSON.stringify(contact[kind]))
+        continue;
+      const legacy = methodInfo[kind].legacy;
+      if (legacy) document.delete(legacy);
+      if (contact[kind].length) document.set(kind, contact[kind]);
+      else document.delete(kind);
     }
     const newline = header[0].startsWith("---\r\n") ? "\r\n" : "\n";
     this.files.set(

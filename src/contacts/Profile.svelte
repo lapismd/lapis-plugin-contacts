@@ -4,12 +4,15 @@
     Check,
     Mail,
     Phone,
+    Link as LinkIcon,
     Building2,
     NotebookPen,
     CornerDownLeft,
   } from "@lucide/svelte";
   import { MarkdownPreview } from "@lapismd/mira/preview";
   import Avatar from "./Avatar.svelte";
+  import { methodKinds, methodInfo, methodHref } from "./contact-methods";
+  const icons = { emails: Mail, phones: Phone, urls: LinkIcon };
   import {
     type Contact,
     dueLabel,
@@ -81,29 +84,20 @@
   </section>
   <section>
     <h3>Contact details</h3>
-    {#if contact.email || contact.phone || contact.organisation}<dl>
-        {#if contact.email}<div>
-            <dt><Mail /> Email</dt>
-            <dd>
-              <a
-                href={"mailto:" +
-                  encodeURIComponent(contact.email.trim()).replaceAll(
-                    "%40",
-                    "@",
-                  )}>{contact.email}</a
-              >
-            </dd>
-          </div>{/if}
-        {#if contact.phone}<div>
-            <dt><Phone /> Phone</dt>
-            <dd>
-              <a
-                href={"tel:" +
-                  contact.phone.replace(/[\s().-]/g, "").replaceAll("#", "%23")}
-                >{contact.phone}</a
-              >
-            </dd>
-          </div>{/if}
+    {#if contact.organisation || methodKinds.some((kind) => contact[kind].length)}
+      <dl>
+        {#each methodKinds as kind}
+          {@const Icon = icons[kind]}
+          {#each contact[kind] as entry}
+            <div>
+              <dt>
+                <Icon aria-hidden="true" />{entry.label ||
+                  methodInfo[kind].name}
+              </dt>
+              <dd><a href={methodHref(kind, entry.value)}>{entry.value}</a></dd>
+            </div>
+          {/each}
+        {/each}
         {#if contact.organisation}<div>
             <dt><Building2 /> Organisation</dt>
             <dd>{contact.organisation}</dd>

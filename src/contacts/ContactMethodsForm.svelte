@@ -1,0 +1,88 @@
+<script lang="ts">
+  import { tick } from "svelte";
+  import AddSectionChooser from "@lapismd/design-core/forms/AddSectionChooser.svelte";
+  import EntryActions from "@lapismd/design-core/forms/EntryActions.svelte";
+  import FormField from "@lapismd/design-core/forms/FormField.svelte";
+  import { moveFormArrayItem } from "@lapismd/design-core/forms/core";
+  import {
+    methodInfo,
+    methodKinds,
+    type ContactMethods,
+  } from "./contact-methods";
+
+  let { methods = $bindable() }: { methods: ContactMethods } = $props();
+  const id = $props.id();
+  const options = methodKinds.map((kind) => ({
+    value: kind,
+    label: methodInfo[kind].name,
+  }));
+  let choosing = $state(false);
+  let label = $state("");
+
+  async function add(value: string) {
+    const kind = methodKinds.find((kind) => kind === value);
+    if (!kind) return;
+    const index = methods[kind].length;
+    methods[kind].push({ label: label.trim(), value: "" });
+    choosing = false;
+    await tick();
+    document.getElementById(`${id}-${kind}-${index}`)?.focus();
+  }
+</script>
+
+<section aria-label="Contact details">
+  <h3>Contact details</h3>
+  {#each methodKinds as kind}
+    {@const info = methodInfo[kind]}
+    {#each methods[kind] as entry, index (entry)}
+      <div role="group" aria-label={`${info.name} ${index + 1}`}>
+        <EntryActions
+          {index}
+          total={methods[kind].length}
+          removeLabel={`Remove ${info.name} ${index + 1}`}
+          onRemove={() => methods[kind].splice(index, 1)}
+          onMove={(direction) =>
+            (methods[kind] = moveFormArrayItem(
+              methods[kind],
+              index,
+              direction,
+            ))}
+        >
+          <div class="ui-structured-form">
+            <FormField label={info.name}
+              ><input
+                id={`${id}-${kind}-${index}`}
+                type={info.type}
+                bind:value={entry.value}
+                required={!!entry.label.trim()}
+              /></FormField
+            >
+            <FormField label="Label"
+              ><input
+                bind:value={entry.label}
+                placeholder="e.g. Work"
+              /></FormField
+            >
+          </div>
+        </EntryActions>
+      </div>
+    {/each}
+  {/each}
+  {#if choosing}<p class="detail-label-caption">Label (optional)</p>{/if}
+  <AddSectionChooser
+    open={choosing}
+    title={label}
+    {options}
+    addLabel="Add contact detail"
+    inputLabel="Detail label (optional)"
+    cancelLabel="Cancel adding detail"
+    optionLabel="Contact type"
+    onOpen={() => {
+      label = "";
+      choosing = true;
+    }}
+    onCancel={() => (choosing = false)}
+    onTitleChange={(next) => (label = next)}
+    onChoose={add}
+  />
+</section>

@@ -133,6 +133,16 @@ try {
   await p.getByRole("button", { name: "Log contact" }).waitFor();
   await p.keyboard.press("Escape");
   await p.getByRole("button", { name: "Edit Markdown" }).waitFor();
+  await p.getByRole("button", { name: "Open activity sidebar" }).click();
+  await p
+    .getByRole("complementary", { name: "Activity sidebar" })
+    .getByRole("button", { name: "Add follow-up", exact: true })
+    .click();
+  const follow = p.getByRole("form", { name: "Add follow-up" });
+  await follow.getByLabel("Topic").fill("Mobile follow-up");
+  await follow.getByRole("button", { name: "Save" }).click();
+  await p.getByRole("button", { name: "Resolve Mobile follow-up" }).waitFor();
+  await p.getByRole("button", { name: "Edit Markdown" }).waitFor();
   assert.deepEqual(errors, []);
   console.log(
     `Verified scrollbar insets (directory ${scrollbarInset}px, profile ${profileInset}px), rounded follow-ups, contact links, titles, group selection, scroll restoration, invalid raw draft, cancel, save, reload reset, compact picker and mobile activity.`,

@@ -30,20 +30,24 @@
 .contacts :where(h1, h2, h3, p, ol, dl, dd) {
   margin: 0;
 }
-.contacts button,
-.contacts input,
-.contacts textarea,
-.contacts select {
+.contacts :is(button, input, textarea, select):not(:where(.contact-form *)) {
   font: inherit;
 }
 .contacts button {
   cursor: pointer;
 }
-.contacts :focus-visible {
+.contacts
+  :focus-visible:not(
+    :where(
+      .contact-notes-composer [contenteditable="true"],
+      .finder input,
+      .contact-form input
+    )
+  ) {
   outline: 2px solid var(--ring, var(--primary));
   outline-offset: -2px;
 }
-.contacts svg {
+.contacts svg:not(:where(.contact-form *)) {
   width: 1rem;
   height: 1rem;
   flex: none;
@@ -96,6 +100,29 @@
   background: transparent;
   color: var(--ink);
   padding: 0.15rem;
+}
+.finder input:focus {
+  outline: none;
+}
+.finder:focus-within {
+  border-color: var(--ring, var(--primary));
+}
+.finder .clear-search {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 1.4rem;
+  height: 1.4rem;
+  border-radius: 0.3rem;
+  background: transparent;
+  color: inherit;
+}
+.finder .clear-search svg {
+  width: 0.85rem;
+  height: 0.85rem;
+}
+.finder .clear-search:hover {
+  background: var(--muted);
 }
 .contacts .section-label,
 .letter {
@@ -562,64 +589,34 @@ dl > div {
   font-size: 1rem;
   color: var(--ink);
 }
-.contacts .contact-dialog {
-  width: min(30rem, calc(100vw - 2rem));
-  max-height: 90dvh;
-  overflow: auto;
-  padding: 1rem;
-  border: 1px solid var(--line);
-  border-radius: 0.8rem;
-  background: var(--card);
-  color: var(--ink);
-  box-shadow: 0 18px 65px #0003;
-}
-
 .contact-form {
+  min-width: 0;
+  padding: 1rem 1.6rem 1.5rem;
   display: grid;
-  gap: 0.65rem;
+  gap: 1rem;
 }
 .contact-form h2 {
-  font-size: 1.12rem;
-  font-weight: 750;
-}
-.contact-form label {
-  display: grid;
-  gap: 0.2rem;
-  font-size: 0.75rem;
+  font-size: 1rem;
   font-weight: 650;
 }
-.contact-form label > :is(input, textarea, select),
-.groups-control {
+.contact-form h3,
+.detail-label-caption {
+  margin-bottom: 0.45rem;
+  color: var(--ui-form-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.contact-form select {
   width: 100%;
-  padding: 0.4rem 0.5rem;
-  border: 1px solid var(--line);
-  border-radius: 0.4rem;
-  background: var(--background);
-  color: var(--ink);
-  font-size: 0.83rem;
+  color: var(--ui-form-foreground);
+  background: var(--ui-form-background);
 }
-.groups-field {
-  display: grid;
-  gap: 0.2rem;
-}
-.groups-control:focus-within {
-  outline: 2px solid var(--ring, var(--primary));
-  outline-offset: -2px;
+.contact-form footer {
+  justify-content: flex-end;
 }
 .contact-form [data-ui-component="ai-chat-composer"] {
   --ui-ai-chat-composer-background: var(--background);
   --ui-ai-chat-composer-radius: 0.5rem;
-}
-.form-pair {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.5rem;
-}
-.form-pair > * {
-  min-width: 0;
-}
-.contact-form footer {
-  justify-content: flex-end;
 }
 .visually-hidden {
   position: absolute;
@@ -698,8 +695,4 @@ dl > div {
 .raw-contact [role="alert"] {
   padding: 0.5rem;
   color: var(--warning-ink);
-}
-.contact-form section h3 {
-  font-size: 0.78rem;
-  margin-bottom: 0.25rem;
 }
