@@ -3,7 +3,7 @@ dist/
 storybook-static/
 spec/book/
 spec/.generated/
-.qmd/*.sqlite*
+.qmd/index.sqlite*
 .cache/
 .local/
 .svelte-kit/
@@ -15,3 +15,5 @@ AGENTS.override.md
 *.tgz
 *.tsbuildinfo
 .DS_Store
+
+__screenshots__/
