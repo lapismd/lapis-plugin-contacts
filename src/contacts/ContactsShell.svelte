@@ -85,6 +85,10 @@
   );
   let form = $state<Exclude<FormKind, "follow"> | null>(null);
   let followOpen = $state(false);
+  let showingForm = $state(true);
+  let markdownOpen = $state(false);
+  let formComponent = $state<ContactForm>();
+  const activeForm = $derived(showingForm && !followOpen ? form : null);
   let followOpener: HTMLElement | null = null;
   let root: HTMLElement;
   let searchInput = $state<HTMLInputElement>();
@@ -145,8 +149,9 @@
   }
   function openForm(kind: Exclude<FormKind, "follow">) {
     followOpen = false;
+    showingForm = true;
     if (form === kind) {
-      root.querySelector<HTMLElement>(".contact-form input")?.focus();
+      void tick().then(() => formComponent?.focusFirstField());
       mainStage();
       return;
     }
@@ -179,7 +184,14 @@
       target?.focus({ preventScroll: true });
     });
   }
+  function profileChanged() {
+    revision++;
+    // Reopen saved fields from the latest contact unless the hidden form has edits.
+    if (form === "edit" && !activeForm && !formComponent?.hasProfileEdits())
+      form = null;
+  }
   function select(path: string, focus = true) {
+    markdownOpen = false;
     form = null;
     followOpen = false;
     selectedPath = path;
@@ -457,31 +469,16 @@
                 ? formTitles[form]
                 : current?.name}
             >
-              {#if form}
-                <ColumnCanvas.Header hidden={followOpen}
-                  ><ColumnCanvas.Title /></ColumnCanvas.Header
-                >
-                <ColumnCanvas.Body hidden={followOpen}>
-                  {#key form}
-                    <ContactForm
-                      people={contacts}
-                      kind={form}
-                      {readVaultTags}
-                      {store}
-                      contact={form === "create" || form === "settings"
-                        ? undefined
-                        : current}
-                      ondone={saved}
-                      oncancel={dismissForm}
-                    />
-                  {/key}
-                </ColumnCanvas.Body>
-              {/if}
               {#if current}
                 {#key current.path}
                   <ProfileColumn
                     people={contacts}
-                    editing={!!form}
+                    {activeForm}
+                    bind:markdownOpen
+                    onshowprofile={() => {
+                      showingForm = false;
+                      followOpen = false;
+                    }}
                     {followOpen}
                     {openMarkdownSession}
                     onselect={select}
@@ -492,11 +489,33 @@
                     }}
                     contact={current}
                     {store}
-                    onchange={() => revision++}
+                    onchange={profileChanged}
                     onedit={() => openForm("edit")}
                     onfollow={() =>
                       followOpen ? dismissFollow() : openFollow()}
                     onclose={() => closeProfile()}
+                  />
+                {/key}
+              {/if}
+              {#if form}
+                {#if activeForm && activeForm !== "edit"}
+                  <ColumnCanvas.Header
+                    ><ColumnCanvas.Title /></ColumnCanvas.Header
+                  >
+                {/if}
+                {#key form}
+                  <ContactForm
+                    people={contacts}
+                    bind:this={formComponent}
+                    kind={form}
+                    hidden={!activeForm}
+                    {readVaultTags}
+                    {store}
+                    contact={form === "create" || form === "settings"
+                      ? undefined
+                      : current}
+                    ondone={saved}
+                    oncancel={dismissForm}
                   />
                 {/key}
               {/if}

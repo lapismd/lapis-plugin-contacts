@@ -244,6 +244,10 @@ export const AttachedActivity: Story = {
       main.getBoundingClientRect().height - 2,
     );
     await expect(rail).toHaveAttribute("data-state", "expanded");
+    for (const icon of rail.querySelectorAll(".timeline .event-icon")) {
+      const bounds = icon.getBoundingClientRect();
+      await expect(bounds.width).toBe(bounds.height);
+    }
     await expect(
       within(rail).getByRole("button", { name: "Log contact" }),
     ).toBeVisible();
@@ -373,6 +377,9 @@ export const ContactAuthoring: Story = {
     await expect(
       await c.findByText("Review notes", { selector: "strong" }),
     ).toBeVisible();
+    await userEvent.click(
+      c.getByRole("button", { name: "Edit contact details" }),
+    );
     await userEvent.click(c.getByRole("button", { name: "Edit Markdown" }));
     const raw = within(
       c.getByRole("region", { name: "Contact Markdown editor" }),
@@ -397,6 +404,19 @@ export const ContactAuthoring: Story = {
     await expect(
       await c.findByText(/New paragraph/, { selector: ".notes p" }),
     ).toBeVisible();
+    await userEvent.click(
+      c.getByRole("button", { name: "Edit contact details" }),
+    );
+    const savedNotes = await inlineForm(
+      canvasElement,
+      "Edit contact",
+    ).findByRole("textbox", { name: "Markdown notes" });
+    await expect(savedNotes).toHaveTextContent("New paragraph");
+    await userEvent.click(
+      inlineForm(canvasElement, "Edit contact").getByRole("button", {
+        name: "Cancel",
+      }),
+    );
   },
 };
 export const FollowUp: Story = {
@@ -504,6 +524,42 @@ export const EditContact: Story = {
       expect(d.getByRole("combobox", { name: "Groups" })).toBeVisible(),
     );
     const nameField = d.getByRole("textbox", { name: "Name", exact: true });
+    const column = nameField.closest('[data-column-id="profile"]')!;
+    const footer = d.getByRole("button", { name: "Save" }).closest("footer")!;
+    const viewport = nameField.closest<HTMLElement>(
+      '[data-ui-part="scroll-area-viewport"]',
+    )!;
+    const footerTop = footer.getBoundingClientRect().top;
+    await expect(footer.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+      column.getBoundingClientRect().bottom,
+    );
+    viewport.scrollTop = viewport.scrollHeight;
+    await expect(viewport.scrollTop).toBeGreaterThan(0);
+    await expect(footer.getBoundingClientRect().top).toBe(footerTop);
+    viewport.scrollTop = 0;
+    await userEvent.type(nameField, " draft");
+    await userEvent.click(
+      c.getByRole("button", { name: "Preview saved contact" }),
+    );
+    await expect(
+      c.getByRole("heading", { name: "Amara Okafor" }),
+    ).toBeVisible();
+    await userEvent.click(
+      c.getByRole("button", { name: "Edit contact details" }),
+    );
+    await expect(nameField).toHaveValue("Amara Okafor draft");
+    await userEvent.click(c.getByRole("button", { name: "Edit Markdown" }));
+    await expect(
+      await c.findByRole(
+        "textbox",
+        { name: "Live preview editor" },
+        { timeout: 15000 },
+      ),
+    ).toBeVisible();
+    await userEvent.click(
+      c.getByRole("button", { name: "Edit contact details" }),
+    );
+    await expect(nameField).toHaveValue("Amara Okafor draft");
     const groupsLabel = d.getByText("Groups", { selector: "span" });
     await expect(
       Math.abs(
@@ -569,7 +625,7 @@ export const EditContact: Story = {
     await expect(getComputedStyle(notes).outlineStyle).toBe("none");
     await expect(
       d.getByRole("button", { name: "Add contact detail" }),
-    ).toHaveAttribute("data-ui-component", "add-section-chooser");
+    ).toHaveAttribute("data-ui-component", "form-add-button");
   },
 };
 
@@ -908,10 +964,22 @@ export const EmptyOptionalSections: Story = {
       const section = heading.closest("section")!;
       const button = within(section).getByRole("button", { name: action });
       const rect = button.getBoundingClientRect();
-      await expect(getComputedStyle(button).borderTopStyle).toBe("dashed");
+      await expect(getComputedStyle(button).borderTopStyle).toBe("none");
+      await expect(rect.width).toBeLessThan(
+        section.getBoundingClientRect().width,
+      );
       await expect(
-        Math.abs(rect.width - section.getBoundingClientRect().width),
+        Math.abs(rect.right - section.getBoundingClientRect().right),
       ).toBeLessThan(1);
+      await userEvent.click(
+        within(section).getByRole("button", { name: "Collapse " + title }),
+      );
+      await expect(
+        within(section).queryByRole("button", { name: action }),
+      ).toBeNull();
+      await userEvent.click(
+        within(section).getByRole("button", { name: "Expand " + title }),
+      );
       if (lastButton)
         gaps.push(heading.getBoundingClientRect().top - lastButton.bottom);
       lastButton = rect;

@@ -73,7 +73,7 @@ Requirements 001–013 and 019–022 cover the standalone scaffold and in-memory
 ### Acceptance details
 
 - The column title follows the selected contact’s name, with the profile name and subtitle beside the avatar and group tags below.
-- The header provides labelled icons for favourite, contact details, Markdown mode and closing the profile.
+- The preview and detail form share icon controls for favourite, switching views and closing the profile, and switching views preserves the detail draft until Save or Cancel.
 - The source-code icon opens live Markdown editing and the open book returns to the profile after saving valid edits.
 - Discarding a draft returns to the profile without changing the stored file.
 
@@ -86,7 +86,7 @@ Requirements 001–013 and 019–022 cover the standalone scaffold and in-memory
 - The page toolbar offers New contact while the directory column header displays the active list name and people count.
 - Email and telephone links retain the surrounding text style at rest and on hover.
 - Read-only Markdown notes use the full profile content width and its background, with zero bottom padding.
-- Activity follow-up rows have rounded hover highlights with a gap on each side of the separator.
+- Activity follow-up rows have inset rounded hover highlights, and timeline icons retain their square size as the rail narrows.
 
 ## LPC-REQ-009 — Inline forms and optional contact details
 
@@ -94,7 +94,7 @@ Requirements 001–013 and 019–022 cover the standalone scaffold and in-memory
 
 ### Acceptance details
 
-- Create, edit, log and settings forms occupy the detail column until the user saves, cancels or navigates away.
+- Create, edit, log and settings forms keep Save and Cancel in a fixed column footer while their fields scroll.
 - The CV form’s field rows and type chooser support adding, editing, reordering and removing labelled email addresses, phone numbers and HTTP(S) websites.
 - Saving writes ordered `emailAddresses`, `phoneNumbers` and `urls` lists for the populated methods.
 - Cancel restores the previous view and its stored values.
@@ -200,7 +200,7 @@ Requirements 001–013 and 019–022 cover the standalone scaffold and in-memory
 
 ### Acceptance details
 
-- Empty optional sections have equal spacing, a title divider and a full-width dashed Add action.
+- Optional sections use evenly spaced CV disclosure headings with dividers and inline Add actions aligned to the right at desktop widths, including when empty.
 - The CV disclosure preserves draft contact details when collapsed and the chooser supports labelled custom text.
 - Addresses accept optional start and end dates, and significant dates pair a label with a calendar date.
 - The related-person picker searches existing contacts, excluding the current person and already selected contacts.

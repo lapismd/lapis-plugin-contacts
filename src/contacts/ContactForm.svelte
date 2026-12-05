@@ -11,6 +11,7 @@
 
 <script lang="ts">
   import { onMount, untrack } from "svelte";
+  import * as ColumnCanvas from "@lapismd/design-core/shadcn/column-canvas";
   import { AvatarPicker } from "@lapismd/design-core/forms/avatar-picker";
   import { avatarColor } from "./Avatar.svelte";
   import {
@@ -49,6 +50,7 @@
     kind,
     store,
     contact,
+    hidden = false,
     readVaultTags,
     ondone,
     oncancel,
@@ -57,6 +59,7 @@
     kind: FormKind;
     store: ContactsStore;
     contact?: Contact;
+    hidden?: boolean;
     readVaultTags?: () => Promise<string[]>;
     ondone: (path?: string) => void;
     oncancel: () => void;
@@ -104,14 +107,34 @@
   let error = $state("");
   let direction = $state<Direction>("mine");
   let due = $state(untrack(() => addDays(store.today, store.interval)));
-  onMount(() => {
-    const profileForm = kind === "create" || kind === "edit";
+  let initialDraft = "";
+  function draftSnapshot() {
+    return JSON.stringify([
+      Array.from(new FormData(formElement).entries()),
+      photo,
+      background,
+      methods,
+      groupValues,
+      tags,
+      history,
+      relatedPeople,
+      notes,
+    ]);
+  }
+  export function hasProfileEdits() {
+    return draftSnapshot() !== initialDraft;
+  }
+  export function focusFirstField() {
     formElement
       .querySelector<HTMLInputElement>(
-        profileForm ? 'input[name="name"]' : "input",
+        kind === "create" || kind === "edit" ? 'input[name="name"]' : "input",
       )
       ?.focus({ preventScroll: kind !== "follow" });
-    if (profileForm) {
+  }
+  onMount(() => {
+    focusFirstField();
+    if (kind === "create" || kind === "edit") {
+      initialDraft = draftSnapshot();
       readVaultTags?.()
         .then((values) => {
           tagOptions = values;
@@ -182,13 +205,7 @@
   }
 </script>
 
-<form
-  aria-label={formTitles[kind]}
-  bind:this={formElement}
-  onsubmit={submit}
-  class="contact-form"
-  class:follow-form={kind === "follow"}
->
+{#snippet fields()}
   {#if contact && kind !== "follow"}<h2>{formTitles[kind]}</h2>{/if}
   <div class="ui-structured-form">
     {#if kind === "create" || kind === "edit"}
@@ -348,6 +365,23 @@
         onSubmit={() => formElement.requestSubmit()}
       />
     </section>
+  {/if}
+{/snippet}
+
+<form
+  {hidden}
+  aria-label={formTitles[kind]}
+  bind:this={formElement}
+  onsubmit={submit}
+  class="contact-form"
+  class:follow-form={kind === "follow"}
+>
+  {#if kind === "follow"}
+    {@render fields()}
+  {:else}
+    <ColumnCanvas.Body>
+      <div class="contact-form-fields">{@render fields()}</div>
+    </ColumnCanvas.Body>
   {/if}
   {#if error}<p role="alert">{error}</p>{/if}
   <footer>

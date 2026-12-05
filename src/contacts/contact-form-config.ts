@@ -55,13 +55,19 @@ export type ContactHistory = Pick<
 
 export const contactHistoryForm = defineFormConfig<ContactHistory>()({
   id: "contact-history",
+  groups: {
+    addresses: { title: "Addresses", collapsible: true },
+    organizations: { title: "Organisations", collapsible: true },
+    birthdays: { title: "Birthdays", collapsible: true },
+    significantDates: { title: "Significant dates", collapsible: true },
+  },
   fields: {
     addresses: {
       kind: "array",
+      group: "addresses",
       label: "Addresses",
-      appearance: "subsection",
+      showLabel: false,
       presentation: "sections",
-      addButtonPresentation: "panel",
       addLabel: "Add address",
       createItem: () => ({ streetAddress: "" }),
       itemConfig: address,
@@ -69,10 +75,10 @@ export const contactHistoryForm = defineFormConfig<ContactHistory>()({
     },
     organizations: {
       kind: "array",
+      group: "organizations",
       label: "Organisations",
-      appearance: "subsection",
+      showLabel: false,
       presentation: "sections",
-      addButtonPresentation: "panel",
       addLabel: "Add organisation",
       createItem: () => ({ name: "" }),
       itemConfig: organization,
@@ -80,10 +86,10 @@ export const contactHistoryForm = defineFormConfig<ContactHistory>()({
     },
     birthdays: {
       kind: "array",
+      group: "birthdays",
       label: "Birthdays",
-      appearance: "subsection",
+      showLabel: false,
       presentation: "sections",
-      addButtonPresentation: "panel",
       addLabel: "Add birthday",
       createItem: () => ({ year: "", month: "", day: "" }),
       itemConfig: birthday,
@@ -91,10 +97,10 @@ export const contactHistoryForm = defineFormConfig<ContactHistory>()({
     },
     significantDates: {
       kind: "array",
+      group: "significantDates",
       label: "Significant dates",
-      appearance: "subsection",
+      showLabel: false,
       presentation: "sections",
-      addButtonPresentation: "panel",
       addLabel: "Add significant date",
       createItem: () => ({ label: "", date: "" }),
       itemConfig: significantDate,

@@ -515,6 +515,7 @@ dl > div {
   padding: 0.65rem 0;
 }
 .event-icon {
+  flex: none;
   width: 1.7rem;
   height: 1.7rem;
 }
@@ -582,12 +583,23 @@ dl > div {
   color: var(--ink);
 }
 .contact-form {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
   min-width: 0;
-  padding: 1rem 1.6rem 1.5rem;
+  min-height: 0;
+}
+.contact-form[hidden] {
+  display: none;
+}
+.contact-form-fields {
+  padding: 1rem 1.6rem;
   display: grid;
   gap: 1rem;
 }
 .contact-form.follow-form {
+  display: grid;
+  gap: 1rem;
   padding: 0.5rem 0 0;
 }
 .contact-form h2 {
@@ -642,6 +654,15 @@ dl > div {
 }
 .contact-form footer {
   justify-content: flex-end;
+}
+.contact-form:not(.follow-form) > footer {
+  flex: none;
+  border-block-start: 1px solid var(--line);
+  padding: 0.5rem 0.75rem;
+  background: var(--card);
+}
+.contact-form:not(.follow-form) > [role="alert"] {
+  padding-inline: 0.75rem;
 }
 .contact-form [data-ui-component="ai-chat-composer"] {
   --ui-ai-chat-composer-background: var(--card);

@@ -27,7 +27,7 @@
   );
 </script>
 
-<ContactFormSection title="Related people" populated={value.length > 0}>
+<ContactFormSection title="Related people">
   {#each value as path (path)}
     {@const name =
       people.find(
@@ -46,7 +46,7 @@
     </div>
   {/each}
   <Popover.Root bind:open onOpenChange={() => (search = "")}>
-    <Popover.Trigger class="ui-form-add-button" data-presentation="panel">
+    <Popover.Trigger class="ui-form-add-button" data-presentation="inline">
       <Plus aria-hidden="true" />Add related person
     </Popover.Trigger>
     <Popover.Content

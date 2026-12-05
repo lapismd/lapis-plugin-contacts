@@ -1,6 +1,7 @@
 <script lang="ts">
   import ContactFormSection from "./ContactFormSection.svelte";
   import { tick } from "svelte";
+  import FormAddButton from "@lapismd/design-core/forms/FormAddButton.svelte";
   import AddSectionChooser from "@lapismd/design-core/forms/AddSectionChooser.svelte";
   import EntryActions from "@lapismd/design-core/forms/EntryActions.svelte";
   import FormField from "@lapismd/design-core/forms/FormField.svelte";
@@ -20,6 +21,11 @@
   let choosing = $state(false);
   let label = $state("");
 
+  function openChooser() {
+    label = "";
+    choosing = true;
+  }
+
   async function add(value: string) {
     const kind = methodKinds.find((kind) => kind === value);
     if (!kind) return;
@@ -31,10 +37,7 @@
   }
 </script>
 
-<ContactFormSection
-  title="Contact details"
-  populated={methodKinds.some((kind) => methods[kind].length > 0)}
->
+<ContactFormSection title="Contact details">
   {#each methodKinds as kind}
     {@const info = methodInfo[kind]}
     {#each methods[kind] as entry, index (entry)}
@@ -75,21 +78,22 @@
       </div>
     {/each}
   {/each}
-  {#if choosing}<p class="detail-label-caption">Label (optional)</p>{/if}
-  <AddSectionChooser
-    open={choosing}
-    title={label}
-    {options}
-    addLabel="Add contact detail"
-    inputLabel="Detail label (optional)"
-    cancelLabel="Cancel adding detail"
-    optionLabel="Contact type"
-    onOpen={() => {
-      label = "";
-      choosing = true;
-    }}
-    onCancel={() => (choosing = false)}
-    onTitleChange={(next) => (label = next)}
-    onChoose={add}
-  />
+  {#if choosing}
+    <p class="detail-label-caption">Label (optional)</p>
+    <AddSectionChooser
+      open
+      title={label}
+      {options}
+      addLabel="Add contact detail"
+      inputLabel="Detail label (optional)"
+      cancelLabel="Cancel adding detail"
+      optionLabel="Contact type"
+      onOpen={openChooser}
+      onCancel={() => (choosing = false)}
+      onTitleChange={(next) => (label = next)}
+      onChoose={add}
+    />
+  {:else}
+    <FormAddButton label="Add contact detail" onclick={openChooser} />
+  {/if}
 </ContactFormSection>

@@ -17,12 +17,15 @@
   } from "./ContactMarkdownEditor.svelte";
   import "@lapismd/mira/styles.css";
   import Profile from "./Profile.svelte";
+  import type { FormKind } from "./ContactForm.svelte";
   import type { Contact, ContactsStore } from "./model";
 
   let {
     people,
     contact,
-    editing,
+    activeForm,
+    markdownOpen = $bindable(),
+    onshowprofile,
     followOpen,
     onfollowclose,
     onfollowsave,
@@ -36,7 +39,9 @@
   }: {
     people: Contact[];
     contact: Contact;
-    editing: boolean;
+    activeForm: Exclude<FormKind, "follow"> | null;
+    markdownOpen: boolean;
+    onshowprofile: () => void;
     followOpen: boolean;
     onfollowclose: () => void;
     onfollowsave: () => void;
@@ -58,8 +63,14 @@
   );
   let modeButton = $state<HTMLButtonElement | null>(null);
   const dirty = $derived(draft !== null && draft.value !== draft.initial);
+  const readingMarkdown = $derived(
+    markdownOpen && !!draft && !activeForm && !followOpen,
+  );
+  const detailsLabel = $derived(
+    activeForm === "edit" ? "Preview saved contact" : "Edit contact details",
+  );
   const modeLabel = $derived(
-    !draft
+    !readingMarkdown
       ? "Edit Markdown"
       : dirty
         ? "Save Markdown and preview"
@@ -67,14 +78,14 @@
   );
 
   function toggleMarkdown() {
-    if (followOpen) {
-      onfollowclose();
-      if (draft) return;
-    }
-    if (!draft) {
-      editorMode = "live-preview";
-      const source = store.source(contact.path);
-      draft = { initial: source, value: source, error: "" };
+    if (!readingMarkdown || !draft) {
+      onshowprofile();
+      if (!draft || !dirty) {
+        editorMode = "live-preview";
+        const source = store.source(contact.path);
+        draft = { initial: source, value: source, error: "" };
+      }
+      markdownOpen = true;
       return;
     }
     try {
@@ -87,14 +98,15 @@
       return;
     }
     draft = null;
+    markdownOpen = false;
   }
 </script>
 
-{#if !editing || followOpen}
+{#if !activeForm || activeForm === "edit"}
   <ColumnCanvas.Header>
     <ColumnCanvas.Title title={contact.name} />
     <ColumnCanvas.HeaderActions>
-      {#if !draft && !editing}
+      {#if !readingMarkdown}
         <Button
           variant="ghost"
           size="icon-sm"
@@ -110,16 +122,7 @@
             fill={contact.favourite ? "currentColor" : "none"}
           /></Button
         >
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label="Edit contact details"
-          title="Edit contact details"
-          onclick={onedit}
-        >
-          <UserRoundPen aria-hidden="true" />
-        </Button>
-      {:else if dirty && !followOpen}
+      {:else if dirty}
         <Button
           variant="ghost"
           size="icon-sm"
@@ -127,6 +130,7 @@
           title="Discard Markdown changes"
           onclick={async () => {
             draft = null;
+            markdownOpen = false;
             await tick();
             modeButton?.focus();
           }}
@@ -134,7 +138,23 @@
           <Undo2 aria-hidden="true" />
         </Button>
       {/if}
-      {#if draft && !followOpen}
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        aria-label={detailsLabel}
+        title={detailsLabel}
+        onclick={() => {
+          if (activeForm === "edit") {
+            markdownOpen = false;
+            onshowprofile();
+          } else onedit();
+        }}
+      >
+        {#if activeForm === "edit"}<BookOpen
+            aria-hidden="true"
+          />{:else}<UserRoundPen aria-hidden="true" />{/if}
+      </Button>
+      {#if readingMarkdown}
         <Button
           variant="ghost"
           size="icon-sm"
@@ -149,19 +169,19 @@
             />{:else}<Eye aria-hidden="true" />{/if}
         </Button>
       {/if}
-      {#if !editing}<Button
-          variant="ghost"
-          size="icon-sm"
-          bind:ref={modeButton}
-          aria-label={followOpen ? "Edit Markdown" : modeLabel}
-          title={followOpen ? "Edit Markdown" : modeLabel}
-          onclick={toggleMarkdown}
-        >
-          {#if draft && !followOpen}<BookOpen
-              aria-hidden="true"
-            />{:else}<CodeXml aria-hidden="true" />{/if}
-        </Button>
-      {/if}<Button
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        bind:ref={modeButton}
+        aria-label={modeLabel}
+        title={modeLabel}
+        onclick={toggleMarkdown}
+      >
+        {#if readingMarkdown}<BookOpen aria-hidden="true" />{:else}<CodeXml
+            aria-hidden="true"
+          />{/if}
+      </Button>
+      <Button
         variant="ghost"
         size="icon-sm"
         aria-label="Close profile"
@@ -172,9 +192,11 @@
       </Button>
     </ColumnCanvas.HeaderActions>
   </ColumnCanvas.Header>
+{/if}
+{#if !activeForm}
   <ColumnCanvas.Body>
     <div class="profile-content">
-      {#if draft && !followOpen}
+      {#if readingMarkdown && draft}
         <section class="raw-contact" aria-label="Contact Markdown editor">
           <h2>{contact.path}</h2>
           {#if draft.error}<p role="alert">{draft.error}</p>{/if}
