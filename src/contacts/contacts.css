@@ -41,7 +41,9 @@
     :where(
       .contact-notes-composer [contenteditable="true"],
       .finder input,
-      .contact-form input
+      .contact-form input,
+      .contact-markdown-editor [contenteditable="true"],
+      .contact-markdown-editor .cm-scroller
     )
   ) {
   outline: 2px solid var(--ring, var(--primary));
@@ -600,6 +602,9 @@ dl > div {
   display: grid;
   gap: 1rem;
 }
+.contact-form.follow-form {
+  padding: 0.5rem 0 0;
+}
 .contact-form h2 {
   font-size: 1rem;
   font-weight: 650;
@@ -702,13 +707,17 @@ dl > div {
   padding: 0.3rem 0.45rem 0.8rem;
 }
 .raw-contact {
-  padding: 0.65rem;
   min-width: 0;
 }
 .raw-contact h2 {
   margin-bottom: 0.65rem;
   overflow-wrap: anywhere;
   font-size: 0.75rem;
+}
+.raw-contact .contact-markdown-editor > .cm-editor {
+  --file-margins-x: 0px;
+  --file-margins-y: 0px;
+  --file-line-width: 100%;
 }
 .raw-contact [data-mira-theme~="contacts"] {
   --mira-foreground: var(--ink);

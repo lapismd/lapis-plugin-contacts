@@ -16,10 +16,12 @@
     History,
     MessageSquare,
     FileText,
+    Folder,
     ChevronRight,
     BookUser,
     CalendarClock,
   } from "@lucide/svelte";
+  import type { OpenMarkdownSession } from "./ContactMarkdownEditor.svelte";
   import Avatar from "./Avatar.svelte";
   import ProfileColumn from "./ProfileColumn.svelte";
   import NavigationButton from "./NavigationButton.svelte";
@@ -36,10 +38,12 @@
   import "./contacts.css";
   let {
     store,
+    openMarkdownSession,
     initialPath = "",
     compact = false,
   }: {
     store: ContactsStore;
+    openMarkdownSession: OpenMarkdownSession;
     initialPath?: string;
     compact?: boolean;
   } = $props();
@@ -76,7 +80,9 @@
   let recent = $state<string[]>(
     untrack(() => (initialPath ? [initialPath] : [])),
   );
-  let form = $state<FormKind | null>(null);
+  let form = $state<Exclude<FormKind, "follow"> | null>(null);
+  let followOpen = $state(false);
+  let followOpener: HTMLElement | null = null;
   let root: HTMLElement;
   let searchInput = $state<HTMLInputElement>();
   let opener: HTMLElement | null = null;
@@ -116,7 +122,26 @@
   function mainStage() {
     if (shell.mobile.resolvedMode === "mobile") shell.mobile.showMain(false);
   }
-  function openForm(kind: FormKind) {
+  function openFollow() {
+    if (!followOpen)
+      followOpener =
+        document.activeElement instanceof HTMLElement
+          ? document.activeElement
+          : null;
+    followOpen = true;
+    mainStage();
+    void tick().then(() =>
+      root
+        .querySelector<HTMLInputElement>(".follow-form input[name=topic]")
+        ?.focus(),
+    );
+  }
+  function dismissFollow() {
+    followOpen = false;
+    restoreFocus(followOpener);
+  }
+  function openForm(kind: Exclude<FormKind, "follow">) {
+    followOpen = false;
     if (form === kind) {
       root.querySelector<HTMLElement>(".contact-form input")?.focus();
       mainStage();
@@ -133,20 +158,27 @@
   function dismissForm() {
     form = null;
     if (!selectedPath) canvas.clear();
+    restoreFocus(opener);
+  }
+  function restoreFocus(trigger: HTMLElement | null) {
     void tick().then(() => {
       const target =
-        opener?.isConnected &&
-        opener.checkVisibility() &&
+        trigger?.isConnected &&
+        trigger.checkVisibility() &&
         (shell.mobile.resolvedMode !== "mobile" ||
-          !opener.closest("[data-ui-part=sidebar]"))
-          ? opener
-          : (root.querySelector<HTMLElement>('[aria-label="Close profile"]') ??
+          !trigger.closest("[data-ui-part=sidebar]"))
+          ? trigger
+          : (root.querySelector<HTMLElement>(
+              '.profile [aria-expanded="false"]',
+            ) ??
+            root.querySelector<HTMLElement>('[aria-label="Close profile"]') ??
             root.querySelector<HTMLElement>(".new-contact"));
       target?.focus({ preventScroll: true });
     });
   }
   function select(path: string, focus = true) {
     form = null;
+    followOpen = false;
     selectedPath = path;
     if (!canvas.isSelected(0, path)) canvas.select(0, path);
     mainStage();
@@ -160,6 +192,7 @@
   }
   function closeProfile(focus = true) {
     form = null;
+    followOpen = false;
     const previous = selectedPath;
     selectedPath = "";
     canvas.clear();
@@ -271,12 +304,27 @@
             />
           {/each}
           <div class="group-trigger">
-            <GroupPicker
-              {groups}
-              selected={filter.startsWith("group/") ? filter.slice(6) : ""}
-              compact={navCompact}
-              onselect={(group) => choose("group/" + group)}
-            />
+            {#if navCompact}
+              <GroupPicker
+                {groups}
+                selected={filter.startsWith("group/") ? filter.slice(6) : ""}
+                onselect={(group) => choose("group/" + group)}
+              />
+            {:else if groups.length}
+              <p class="section-label">Groups</p>
+              {#each groups as group (group)}
+                <NavigationButton
+                  compact={false}
+                  icon={Folder}
+                  label={group}
+                  count={contacts.filter((person) =>
+                    person.groups.includes(group),
+                  ).length}
+                  active={filter === "group/" + group}
+                  onclick={() => choose("group/" + group)}
+                />
+              {/each}
+            {/if}
           </div>
         </nav>
         {#if recentPeople.length && !navCompact}<p class="section-label">
@@ -406,27 +454,40 @@
                 : current?.name}
             >
               {#if form}
-                {#key form}
-                  <ContactForm
-                    kind={form}
-                    {store}
-                    contact={form === "create" || form === "settings"
-                      ? undefined
-                      : current}
-                    ondone={saved}
-                    oncancel={dismissForm}
-                  />
-                {/key}
+                <ColumnCanvas.Header hidden={followOpen}
+                  ><ColumnCanvas.Title /></ColumnCanvas.Header
+                >
+                <ColumnCanvas.Body hidden={followOpen}>
+                  {#key form}
+                    <ContactForm
+                      kind={form}
+                      {store}
+                      contact={form === "create" || form === "settings"
+                        ? undefined
+                        : current}
+                      ondone={saved}
+                      oncancel={dismissForm}
+                    />
+                  {/key}
+                </ColumnCanvas.Body>
               {/if}
               {#if current}
                 {#key current.path}
                   <ProfileColumn
                     editing={!!form}
+                    {followOpen}
+                    {openMarkdownSession}
+                    onfollowclose={dismissFollow}
+                    onfollowsave={() => {
+                      revision++;
+                      dismissFollow();
+                    }}
                     contact={current}
                     {store}
                     onchange={() => revision++}
                     onedit={() => openForm("edit")}
-                    onfollow={() => openForm("follow")}
+                    onfollow={() =>
+                      followOpen ? dismissFollow() : openFollow()}
                     onclose={() => closeProfile()}
                   />
                 {/key}
@@ -464,7 +525,7 @@
             <h3>Quick actions</h3>
             <button onclick={() => openForm("log")}
               ><MessageSquare /> Log contact <ChevronRight /></button
-            ><button onclick={() => openForm("follow")}
+            ><button onclick={openFollow}
               ><CalendarClock /> Add follow-up <ChevronRight /></button
             ><button onclick={() => openForm("edit")}
               ><FileText /> Edit contact <ChevronRight /></button

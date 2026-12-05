@@ -36,9 +36,7 @@ try {
     '[data-column-id="profile"] [data-ui-part="column-title"]',
   );
   const nav = p.getByRole("complementary", { name: "Contact navigation" });
-  await nav.getByRole("button", { name: /^Groups/ }).click();
-  await p.getByRole("combobox", { name: "Search groups" }).fill("work");
-  await p.getByRole("option", { name: "Work" }).click();
+  await nav.getByRole("button", { name: /^Work/ }).click();
   await p.getByRole("heading", { name: "Work" }).waitFor();
   await nav.getByRole("button", { name: /^All contacts/ }).click();
   const scroll = p.locator(
@@ -106,14 +104,16 @@ try {
     assert.deepEqual(await link.evaluate(textStyle), original);
   }
   await p.getByRole("button", { name: "Edit Markdown" }).click();
-  const raw = p.getByRole("region", { name: "Raw contact Markdown" }),
+  const raw = p.getByRole("region", { name: "Contact Markdown editor" }),
     editor = raw.getByRole("textbox");
+  await p.getByRole("button", { name: "Use Markdown source" }).click();
   await editor.fill("---\nname: Invalid\ngroups: nope\n---\nTest");
   await p.getByRole("button", { name: "Save Markdown and preview" }).click();
   await raw.getByRole("alert").waitFor();
   await p.getByRole("button", { name: "Discard Markdown changes" }).click();
   await p.getByRole("heading", { name: "Amara Okafor" }).waitFor();
   await p.getByRole("button", { name: "Edit Markdown" }).click();
+  await p.getByRole("button", { name: "Use Markdown source" }).click();
   await editor.fill(
     "---\nname: Rowan Lee\ngroups: [Studio]\n---\n**New notes**",
   );
@@ -139,9 +139,23 @@ try {
     .getByRole("button", { name: "Add follow-up", exact: true })
     .click();
   const follow = p.getByRole("form", { name: "Add follow-up" });
+  const due = follow.getByRole("button", { name: /^Due date:/ });
+  const calendar = p.getByRole("dialog", { name: "Choose due date" });
+  await due.click();
+  await calendar.getByRole("button", { name: "Tomorrow" }).click();
+  await due.click();
+  await calendar
+    .locator('[data-calendar-day][data-value="2026-12-09"]')
+    .click();
   await follow.getByLabel("Topic").fill("Mobile follow-up");
   await follow.getByRole("button", { name: "Save" }).click();
-  await p.getByRole("button", { name: "Resolve Mobile follow-up" }).waitFor();
+  const mobileReply = p
+    .locator(".reply")
+    .filter({ hasText: "Mobile follow-up" });
+  await mobileReply.getByText("Due in 4 days").waitFor();
+  await mobileReply
+    .getByRole("button", { name: "Resolve Mobile follow-up" })
+    .waitFor();
   await p.getByRole("button", { name: "Edit Markdown" }).waitFor();
   assert.deepEqual(errors, []);
   console.log(

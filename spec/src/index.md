@@ -48,8 +48,8 @@
 
 ### Acceptance details
 
-- Groups opens a keyboard-searchable popover from either navigation width.
-- Choosing a group filters the directory and dismisses the picker.
+- Expanded navigation lists groups as filters and minimized navigation opens a keyboard-searchable Groups popover.
+- Choosing a group filters the directory and dismisses any open picker.
 - Mobile users can open activity from the toolbar and return to the profile.
 - Hiding desktop activity gives its space to the canvas while preserving the current contact and independent navigation rail.
 
@@ -72,7 +72,7 @@
 
 - The column title follows the selected contact’s name, with the profile name and subtitle beside the avatar and group tags below.
 - The header provides labelled icons for favourite, contact details, Markdown mode and closing the profile.
-- The source-code icon opens Markdown source and the open book returns to the profile after saving valid edits.
+- The source-code icon opens live Markdown editing and the open book returns to the profile after saving valid edits.
 - Discarding a draft returns to the profile without changing the stored file.
 
 ## LPC-REQ-008 — Directory and profile presentation
@@ -92,7 +92,7 @@
 
 ### Acceptance details
 
-- Create, edit, log, follow-up and settings forms occupy the detail column until the user saves, cancels or navigates away.
+- Create, edit, log and settings forms occupy the detail column until the user saves, cancels or navigates away.
 - The CV form’s field rows and type chooser support adding, editing, reordering and removing labelled email addresses, phone numbers and HTTP(S) websites.
 - Saving writes ordered `emails`, `phones` and `urls` lists for the populated methods.
 - Cancel restores the previous view and its stored values.
@@ -115,3 +115,25 @@
 
 - Focus on an email, phone, URL or label leaves neighbouring fields unhighlighted.
 - The highlight extends beyond the input on both inline edges without shifting the text or field layout.
+
+## LPC-REQ-012 — Markdown editing modes
+
+**Requirement.** Contact Markdown editing MUST use the owning Lapis application's Markdown editor extensions.
+
+### Acceptance details
+
+- Editing starts in live preview and offers a true source mode.
+- Mode changes retain the document draft and its undo history.
+- The editor receives the contact path and Contacts surface context in both modes.
+- Both modes fill the column width with zero editor padding and no focus outline.
+
+## LPC-REQ-013 — Follow-up disclosure
+
+**Requirement.** Add follow-up MUST expand a form inside Pending replies.
+
+### Acceptance details
+
+- The profile and activity actions both reveal the form alongside existing follow-ups and contact details.
+- The direction control shows both choices with “I owe a reply” initially selected.
+- The due-date picker starts at the configured reply interval and offers Today, Tomorrow and a calendar.
+- Save adds the reply and Cancel discards it, with either action collapsing the form.

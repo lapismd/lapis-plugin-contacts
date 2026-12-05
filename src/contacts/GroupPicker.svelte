@@ -6,12 +6,10 @@
   let {
     groups,
     selected,
-    compact,
     onselect,
   }: {
     groups: string[];
     selected: string;
-    compact: boolean;
     onselect: (group: string) => void;
   } = $props();
   const listId = $props.id();
@@ -36,7 +34,7 @@
         {...props}
         label="Groups"
         icon={Folder}
-        {compact}
+        compact
         count={groups.length}
         active={!!selected}
       />{/snippet}</Popover.Trigger
@@ -44,7 +42,7 @@
   <Popover.Content
     role="dialog"
     aria-label="Choose a group"
-    side={compact ? "right" : "bottom"}
+    side="right"
     align="start"
     sideOffset={6}
     style="--ui-popover-width:min(17rem,calc(100vw - 2rem));--ui-popover-padding:0;"

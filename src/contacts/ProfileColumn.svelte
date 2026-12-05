@@ -5,12 +5,16 @@
   import {
     BookOpen,
     CodeXml,
+    Eye,
     Star,
     Undo2,
     UserRoundPen,
     X,
   } from "@lucide/svelte";
-  import Mira from "@lapismd/mira";
+  import type {
+    OpenMarkdownSession,
+    ContactEditorMode,
+  } from "./ContactMarkdownEditor.svelte";
   import "@lapismd/mira/styles.css";
   import Profile from "./Profile.svelte";
   import type { Contact, ContactsStore } from "./model";
@@ -18,6 +22,10 @@
   let {
     contact,
     editing,
+    followOpen,
+    onfollowclose,
+    onfollowsave,
+    openMarkdownSession,
     store,
     onchange,
     onedit,
@@ -26,6 +34,10 @@
   }: {
     contact: Contact;
     editing: boolean;
+    followOpen: boolean;
+    onfollowclose: () => void;
+    onfollowsave: () => void;
+    openMarkdownSession: OpenMarkdownSession;
     store: ContactsStore;
     onchange: () => void;
     onedit: () => void;
@@ -35,6 +47,10 @@
 
   let draft = $state<{ initial: string; value: string; error: string } | null>(
     null,
+  );
+  let editorMode = $state<ContactEditorMode>("live-preview");
+  const switchLabel = $derived(
+    editorMode === "live-preview" ? "Use Markdown source" : "Use live preview",
   );
   let modeButton = $state<HTMLButtonElement | null>(null);
   const dirty = $derived(draft !== null && draft.value !== draft.initial);
@@ -47,7 +63,12 @@
   );
 
   function toggleMarkdown() {
+    if (followOpen) {
+      onfollowclose();
+      if (draft) return;
+    }
     if (!draft) {
+      editorMode = "live-preview";
       const source = store.source(contact.path);
       draft = { initial: source, value: source, error: "" };
       return;
@@ -65,11 +86,11 @@
   }
 </script>
 
-{#if !editing}
+{#if !editing || followOpen}
   <ColumnCanvas.Header>
     <ColumnCanvas.Title title={contact.name} />
     <ColumnCanvas.HeaderActions>
-      {#if !draft}
+      {#if !draft && !editing}
         <Button
           variant="ghost"
           size="icon-sm"
@@ -94,7 +115,7 @@
         >
           <UserRoundPen aria-hidden="true" />
         </Button>
-      {:else if dirty}
+      {:else if dirty && !followOpen}
         <Button
           variant="ghost"
           size="icon-sm"
@@ -109,19 +130,34 @@
           <Undo2 aria-hidden="true" />
         </Button>
       {/if}
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        bind:ref={modeButton}
-        aria-label={modeLabel}
-        title={modeLabel}
-        onclick={toggleMarkdown}
-      >
-        {#if draft}<BookOpen aria-hidden="true" />{:else}<CodeXml
-            aria-hidden="true"
-          />{/if}
-      </Button>
-      <Button
+      {#if draft && !followOpen}
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label={switchLabel}
+          title={switchLabel}
+          onclick={() =>
+            (editorMode =
+              editorMode === "live-preview" ? "source" : "live-preview")}
+        >
+          {#if editorMode === "live-preview"}<CodeXml
+              aria-hidden="true"
+            />{:else}<Eye aria-hidden="true" />{/if}
+        </Button>
+      {/if}
+      {#if !editing}<Button
+          variant="ghost"
+          size="icon-sm"
+          bind:ref={modeButton}
+          aria-label={followOpen ? "Edit Markdown" : modeLabel}
+          title={followOpen ? "Edit Markdown" : modeLabel}
+          onclick={toggleMarkdown}
+        >
+          {#if draft && !followOpen}<BookOpen
+              aria-hidden="true"
+            />{:else}<CodeXml aria-hidden="true" />{/if}
+        </Button>
+      {/if}<Button
         variant="ghost"
         size="icon-sm"
         aria-label="Close profile"
@@ -134,24 +170,32 @@
   </ColumnCanvas.Header>
   <ColumnCanvas.Body>
     <div class="profile-content">
-      {#if draft}
-        <section class="raw-contact" aria-label="Raw contact Markdown">
+      {#if draft && !followOpen}
+        <section class="raw-contact" aria-label="Contact Markdown editor">
           <h2>{contact.path}</h2>
           {#if draft.error}<p role="alert">{draft.error}</p>{/if}
-          <Mira
-            bind:value={draft.value}
-            mode="source"
-            theme="mira contacts"
-            toolbar={false}
-            sourcePath={contact.path}
-            htmlPolicy="safe"
-            lineWrapping
-          />
+          {#await import("./ContactMarkdownEditor.svelte") then module}
+            <module.default
+              {openMarkdownSession}
+              sourcePath={contact.path}
+              mode={editorMode}
+              bind:value={draft.value}
+            />
+          {/await}
         </section>
       {:else}
         <Profile
           {contact}
-          today={store.today}
+          {store}
+          {followOpen}
+          {onfollowclose}
+          onfollowsave={() => {
+            if (draft && !dirty) {
+              const source = store.source(contact.path);
+              draft = { initial: source, value: source, error: "" };
+            }
+            onfollowsave();
+          }}
           follow={onfollow}
           resolve={(id) => {
             store.resolve(contact, id);

@@ -139,7 +139,13 @@ export const DailyWorkflow: Story = {
     );
     form = inlineForm(canvasElement, "Add follow-up");
     await userEvent.type(form.getByLabelText("Topic"), "Send handover");
-    await expect(form.getByLabelText("Due date")).toHaveValue("2026-12-12");
+    await expect(
+      form.getByRole("button", { name: /^Due date:/ }),
+    ).toHaveTextContent(
+      new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(
+        new Date(2026, 11, 12),
+      ),
+    );
     await userEvent.click(form.getByRole("button", { name: "Save" }));
     await userEvent.click(
       c.getByRole("button", { name: "Resolve Send handover" }),
@@ -252,8 +258,11 @@ export const AttachedActivity: Story = {
     ).toBeVisible();
     toggle.focus();
     await userEvent.keyboard("{Enter}");
-    await waitFor(() => expect(rail).toBeVisible());
-    await expect(rail).toHaveAttribute("data-joined-start");
+    await waitFor(() => {
+      expect(rail).toBeVisible();
+      expect(rail).toHaveAttribute("data-joined-start");
+      expect(main).toHaveAttribute("data-joined-end");
+    });
     await expect(toggle).toHaveAttribute("aria-expanded", "true");
   },
 };
@@ -263,6 +272,13 @@ export const CompactNavigation: Story = {
     const c = within(canvasElement);
     const portal = within(canvasElement.ownerDocument.body);
     const nav = c.getByRole("complementary", { name: "Contact navigation" });
+    const expandedWork = within(nav).getByRole("button", { name: /^Work/ });
+    await userEvent.click(expandedWork);
+    await expect(c.getByRole("heading", { name: "Work" })).toBeVisible();
+    await expect(expandedWork).toHaveAttribute("aria-pressed", "true");
+    await expect(
+      within(nav).queryByRole("button", { name: /^Groups/ }),
+    ).toBeNull();
     await userEvent.click(
       c.getByRole("button", { name: "Collapse navigation sidebar" }),
     );
@@ -294,6 +310,12 @@ export const CompactNavigation: Story = {
     await expect(reopened.getByText("No matching groups")).toBeVisible();
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(trigger).toHaveFocus());
+    await userEvent.click(
+      c.getByRole("button", { name: "Expand navigation sidebar" }),
+    );
+    await expect(
+      within(nav).getByRole("button", { name: /^Friends/ }),
+    ).toHaveAttribute("aria-pressed", "true");
   },
 };
 
@@ -349,8 +371,17 @@ export const ContactAuthoring: Story = {
       await c.findByText("Review notes", { selector: "strong" }),
     ).toBeVisible();
     await userEvent.click(c.getByRole("button", { name: "Edit Markdown" }));
-    const raw = within(c.getByRole("region", { name: "Raw contact Markdown" }));
-    const editor = await raw.findByRole("textbox");
+    const raw = within(
+      c.getByRole("region", { name: "Contact Markdown editor" }),
+    );
+    await userEvent.click(
+      c.getByRole("button", { name: "Use Markdown source" }),
+    );
+    const editor = await raw.findByRole(
+      "textbox",
+      { name: "Markdown source editor" },
+      { timeout: 15000 },
+    );
     await expect(editor.textContent).toContain("name: Amara Okafor");
     await expect(editor.textContent).toContain("Book club");
     pasteDocument(
@@ -375,9 +406,71 @@ export const FollowUp: Story = {
     await userEvent.click(
       activity.getByRole("button", { name: "Add follow-up" }),
     );
-    const form = inlineForm(canvasElement, "Add follow-up");
+    const replies = within(
+      c.getByRole("heading", { name: /Pending replies/ }).closest("section")!,
+    );
+    let form = within(replies.getByRole("form", { name: "Add follow-up" }));
+    await expect(
+      c.getByRole("heading", { name: "Amara Okafor" }),
+    ).toBeVisible();
+    const expand = replies.getByRole("button", { name: "Add follow-up" });
+    await expect(expand).toHaveAttribute("aria-expanded", "true");
     await expect(form.getByRole("textbox", { name: "Topic" })).toHaveFocus();
+    await userEvent.type(
+      form.getByRole("textbox", { name: "Topic" }),
+      "Discard this follow-up",
+    );
+    await userEvent.click(form.getByRole("button", { name: "Cancel" }));
+    await expect(expand).toHaveAttribute("aria-expanded", "false");
+    await expect(
+      activity.getByRole("button", { name: "Add follow-up" }),
+    ).toHaveFocus();
+    await userEvent.click(expand);
+    form = within(replies.getByRole("form", { name: "Add follow-up" }));
+    await expect(form.getByRole("textbox", { name: "Topic" })).toHaveValue("");
     await expect(c.queryByRole("dialog")).toBeNull();
+    const direction = within(form.getByRole("group", { name: "Direction" }));
+    const mine = direction.getByRole("button", { name: "I owe a reply" });
+    const theirs = direction.getByRole("button", { name: "Waiting on them" });
+    await expect(mine).toHaveAttribute("aria-pressed", "true");
+    theirs.focus();
+    await userEvent.keyboard("{Enter}");
+    await expect(theirs).toHaveAttribute("aria-pressed", "true");
+    await expect(mine).toHaveAttribute("aria-pressed", "false");
+    const due = form.getByRole("button", { name: /^Due date:/ });
+    await userEvent.click(due);
+    const picker = within(
+      await within(canvasElement.ownerDocument.body).findByRole("dialog", {
+        name: "Choose due date",
+      }),
+    );
+    await waitFor(() => expect(picker.getByRole("grid")).toBeVisible());
+    await expect(
+      picker.getByRole("button", { name: "Tomorrow" }),
+    ).toBeVisible();
+    await userEvent.click(picker.getByRole("button", { name: "Today" }));
+    await expect(due).toHaveTextContent(
+      new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(
+        new Date(2026, 11, 5),
+      ),
+    );
+    await userEvent.type(
+      form.getByRole("textbox", { name: "Topic" }),
+      "Confirm delivery",
+    );
+    await userEvent.click(form.getByRole("button", { name: "Save" }));
+    const reply = within(
+      replies.getByText("Confirm delivery").closest(".reply")!,
+    );
+    await expect(reply.getByText("Due today")).toBeVisible();
+    await expect(reply.getByText("Waiting on them")).toBeVisible();
+    await expect(expand).toHaveFocus();
+    await userEvent.click(expand);
+    await expect(
+      within(replies.getByRole("form")).getByRole("button", {
+        name: "I owe a reply",
+      }),
+    ).toHaveAttribute("aria-pressed", "true");
   },
 };
 
@@ -512,9 +605,41 @@ export const RawMarkdown: Story = {
       header.getByRole("button", { name: "Edit Markdown" }),
     );
     const raw = () =>
-      within(c.getByRole("region", { name: "Raw contact Markdown" }));
-    const editor = await raw().findByRole("textbox");
-    pasteDocument(editor, "---\nname: Unsaved preview\n---\nDraft notes");
+      within(c.getByRole("region", { name: "Contact Markdown editor" }));
+    const source = header.getByRole("button", { name: "Use Markdown source" });
+    const live = await raw().findByRole(
+      "textbox",
+      { name: "Live preview editor" },
+      { timeout: 15000 },
+    );
+    const cm = live.closest(".cm-editor")!;
+    const scroller = live.closest(".cm-scroller")!;
+    await expect(cm).toHaveClass("markdown-live-preview-mode");
+    await expect(getComputedStyle(scroller).padding).toBe("0px");
+    await userEvent.click(source);
+    const editor = await raw().findByRole("textbox", {
+      name: "Markdown source editor",
+    });
+    await expect(cm).toHaveClass("markdown-source-mode");
+    await expect(getComputedStyle(scroller).padding).toBe("0px");
+    await userEvent.click(editor);
+    await expect(getComputedStyle(editor).outlineStyle).toBe("none");
+    await expect(
+      getComputedStyle(editor.closest(".cm-editor")!).outlineStyle,
+    ).toBe("none");
+    const draft = "---\nname: Unsaved preview\n---\nDraft notes";
+    pasteDocument(editor, draft);
+    await userEvent.click(
+      header.getByRole("button", { name: "Use live preview" }),
+    );
+    await expect(cm).toHaveClass("markdown-live-preview-mode");
+    await expect(live).toHaveTextContent("Draft notes");
+    await userEvent.click(source);
+    editor.focus();
+    const modifier = /Mac/.test(navigator.platform) ? "Meta" : "Control";
+    await userEvent.keyboard(`{${modifier}>}z{/${modifier}}`);
+    await expect(editor).toHaveTextContent("name: Amara Okafor");
+    pasteDocument(editor, draft);
     await userEvent.click(c.getByRole("button", { name: "New contact" }));
     await userEvent.click(
       inlineForm(canvasElement, "New contact").getByRole("button", {
@@ -528,9 +653,13 @@ export const RawMarkdown: Story = {
       c.getByRole("button", { name: "Discard Markdown changes" }),
     );
     await userEvent.click(c.getByRole("button", { name: "Edit Markdown" }));
-    await expect(await raw().findByRole("textbox")).toHaveTextContent(
-      "Amara Okafor",
-    );
+    await expect(
+      await raw().findByRole(
+        "textbox",
+        { name: "Live preview editor" },
+        { timeout: 15000 },
+      ),
+    ).toBeVisible();
   },
 };
 
