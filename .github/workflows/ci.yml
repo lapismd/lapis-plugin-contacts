@@ -32,6 +32,16 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
       - run: pnpm check && pnpm test && pnpm build && pnpm publint && pnpm smoke:packed
+      - name: Prepare the immutable npm artifact
+        run: pnpm release:prepare
+        env:
+          LAPIS_CONTACTS_RELEASE_PREPARE: "1"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: contacts-npm-${{ github.sha }}
+          path: .release/
+          include-hidden-files: true
+          if-no-files-found: error
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm test:storybook
       - run: pnpm build-storybook

@@ -353,5 +353,5 @@ Requirements 001–013 and 019–022 cover the standalone scaffold and in-memory
 
 - Pending changesets open a “chore: version Contacts package” pull request that updates the package, manifest, changelog, README and this version declaration; otherwise the workflow publishes.
 - The publish job runs only on `main` after every lane passes, never for pull requests, and uses the approval-gated `npm-production` environment with `id-token: write`.
-- The tarball packed in the CI run carries provenance bound to `ci.yml` on `main`, and an existing version is never replaced with different bytes.
+- The verify job uploads the tarball it packs, and the publish job releases that tarball with provenance bound to `ci.yml` on `main`, never replacing an existing version with different bytes.
 - The package installs into an empty consumer with its API peer through `pnpm smoke:packed`, and a clean consumer verifies the published version with signatures and publint.

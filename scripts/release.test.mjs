@@ -131,4 +131,15 @@ describe("Contacts npm release", () => {
       verifyPublishedArtifact({ dist: { integrity: integrity(bytes) } }, bytes),
     ).toThrow("no provenance");
   });
+
+  it("uploads the qualified artifact that the publish job downloads", () => {
+    const workflow = readFileSync(
+      new URL("../.github/workflows/ci.yml", import.meta.url),
+      "utf8",
+    );
+    expect(workflow).toContain("run: pnpm release:prepare");
+    expect(workflow.match(/name: contacts-npm-\$\{\{ github\.sha \}\}/g)).toHaveLength(2);
+    expect(workflow).toContain("environment: npm-production");
+    expect(workflow).toContain("id-token: write");
+  });
 });
