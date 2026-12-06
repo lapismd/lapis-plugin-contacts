@@ -3,7 +3,11 @@ import type { GooglePerson } from "./google-person";
 /** One authenticated request to the People API; the host attaches the token. */
 export type PeopleTransport = (
   url: string,
-  init?: { method?: "GET"; headers?: Record<string, string> },
+  init?: {
+    method?: "GET" | "PATCH";
+    headers?: Record<string, string>;
+    body?: string;
+  },
 ) => Promise<{ status: number; headers: Record<string, string>; body: string }>;
 
 export const PEOPLE_ORIGIN = "https://people.googleapis.com";
@@ -56,11 +60,21 @@ async function request(
   transport: PeopleTransport,
   url: string,
   options: Pick<ListOptions, "sleep" | "retries">,
+  init: { method: "GET" | "PATCH"; body?: string } = { method: "GET" },
 ) {
   const sleep = options.sleep ?? wait;
   const retries = options.retries ?? 3;
   for (let attempt = 0; ; attempt++) {
-    const response = await transport(url, { method: "GET" });
+    const response = await transport(
+      url,
+      init.body === undefined
+        ? { method: init.method }
+        : {
+            method: init.method,
+            headers: { "content-type": "application/json" },
+            body: init.body,
+          },
+    );
     if (response.status >= 200 && response.status < 300)
       return JSON.parse(response.body || "{}") as Record<string, unknown>;
     const retryable = response.status === 429 || response.status >= 500;
@@ -130,6 +144,43 @@ export async function listConnections(
       error.code === "FAILED_PRECONDITION"
     )
       return { ...(await run(undefined)), fullResync: true };
+    throw error;
+  }
+}
+
+/** Google rejected an edit because the contact changed since it was imported. */
+export class StaleContactError extends Error {
+  override name = "StaleContactError";
+}
+
+/**
+ * Update the Google-owned fields in `fields` of one contact. `person.etag`
+ * must be the etag last imported; Google refuses the edit if it changed.
+ */
+export async function updateContact(
+  transport: PeopleTransport,
+  person: GooglePerson,
+  fields: readonly string[],
+  options: Pick<ListOptions, "sleep" | "retries"> = {},
+): Promise<GooglePerson> {
+  const query = new URLSearchParams({
+    updatePersonFields: fields.join(","),
+    personFields: PERSON_FIELDS.join(","),
+  });
+  try {
+    return (await request(
+      transport,
+      PEOPLE_ORIGIN + "/v1/" + person.resourceName + ":updateContact?" + query,
+      options,
+      { method: "PATCH", body: JSON.stringify(person) },
+    )) as unknown as GooglePerson;
+  } catch (error) {
+    if (
+      error instanceof PeopleApiError &&
+      (error.status === 412 ||
+        (error.status === 400 && error.code === "FAILED_PRECONDITION"))
+    )
+      throw new StaleContactError(error.message);
     throw error;
   }
 }

@@ -29,6 +29,8 @@ export type GoogleLink = {
   connectionId: string;
   /** The account that scopes every remote identity. */
   account: string;
+  /** The account was linked with permission to edit contacts. */
+  write?: boolean;
   state: { syncToken?: string; snapshots: Record<string, string> };
 };
 export type ContactsPluginData = {
@@ -166,6 +168,7 @@ function readGoogleLink(value: unknown): GoogleLink | undefined {
   return {
     connectionId: link.connectionId,
     account: link.account,
+    ...(link.write === true && { write: true }),
     state: {
       ...(typeof state?.syncToken === "string" && {
         syncToken: state.syncToken,

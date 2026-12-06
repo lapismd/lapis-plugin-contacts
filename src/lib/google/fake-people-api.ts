@@ -37,7 +37,7 @@ export function createFakePeopleApi(
     remove(resourceName: string) {
       api.upsert({ resourceName, metadata: { deleted: true } });
     },
-    transport: (async (url) => {
+    transport: (async (url, init) => {
       requests.push(url);
       const failure = failures.shift();
       if (failure)
@@ -47,6 +47,36 @@ export function createFakePeopleApi(
           body: failure.body ?? "",
         };
       const query = new URL(url).searchParams;
+      if (init?.method === "PATCH") {
+        const edit = JSON.parse(init.body ?? "{}") as GooglePerson;
+        const name = decodeURIComponent(
+          new URL(url).pathname.slice(4).replace(":updateContact", ""),
+        );
+        const current = people.find((p) => p.resourceName === name);
+        if (!current || current.etag !== edit.etag)
+          return {
+            status: 400,
+            headers: {},
+            body: JSON.stringify({
+              error: {
+                code: 400,
+                status: "FAILED_PRECONDITION",
+                message:
+                  "Request person.etag is different than the current etag.",
+              },
+            }),
+          };
+        const updated: GooglePerson = { ...current };
+        for (const key of (query.get("updatePersonFields") ?? "").split(",")) {
+          const row = (edit as unknown as Record<string, unknown>)[key];
+          if (row === undefined)
+            delete (updated as unknown as Record<string, unknown>)[key];
+          else (updated as unknown as Record<string, unknown>)[key] = row;
+        }
+        updated.etag = "e" + ++version + "-" + name.replace(/\D/g, "");
+        api.upsert(updated);
+        return { status: 200, headers: {}, body: JSON.stringify(updated) };
+      }
       const token = query.get("syncToken");
       if (token && expired.has(token))
         return {
