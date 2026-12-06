@@ -1,4 +1,5 @@
 import {
+  DeclarativePluginSettingTab,
   Plugin,
   type App,
   type PluginManifest,
@@ -13,9 +14,8 @@ import {
   type ContactsSettings,
   type ContactsSettingsPatch,
 } from "./contacts-settings";
-import { ContactsSettingsTab } from "./contacts-settings-tab";
+import { createContactsSettingsDefinition } from "./contacts-settings-definition";
 import { CONTACTS_VIEW_TYPE, ContactsView } from "./contacts-view";
-import { registerContactsWorkspaceSettings } from "./register-contacts-settings";
 import { VaultContacts } from "./vault-contacts";
 
 export const CONTACTS_PLUGIN_ID = "contacts";
@@ -82,8 +82,20 @@ export class ContactsPlugin extends Plugin {
       "Open Contacts",
       () => void this.openContacts(),
     );
-    this.addSettingTab(new ContactsSettingsTab(this.app, this));
-    registerContactsWorkspaceSettings(this);
+    const settings = createContactsSettingsDefinition(this);
+    this.addSettingTab(
+      new DeclarativePluginSettingTab(this.app, this, settings),
+    );
+    // Hosts without a workspace settings surface keep only the plugin tab.
+    try {
+      this.registerSettingsSection(settings);
+    } catch (error) {
+      if (
+        !(error instanceof Error) ||
+        error.message !== "Workspace host binding is not initialized"
+      )
+        throw error;
+    }
 
     this.lastDate = this.store.today;
     if (typeof document !== "undefined")

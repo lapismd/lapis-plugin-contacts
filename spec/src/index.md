@@ -169,7 +169,7 @@ Requirements 001–013 and 019–022 cover the standalone scaffold and in-memory
 ### Acceptance details
 
 - A fresh installation uses `/contacts` and a seven-calendar-day reply interval.
-- The folder, reply interval, default list, sort order and activity-sidebar visibility are plugin settings, offered in the plugin settings tab and the workspace Settings view; the owning plugin persists valid changes, and the Contacts view has no settings form of its own.
+- The folder, reply interval, default list, sort order and activity-sidebar visibility are plugin settings, declared once as a declarative settings definition that renders in both the plugin settings tab and the workspace Settings view; the folder field offers a vault-folder picker, the owning plugin persists valid changes and a rejected change shows as that field's error, and the Contacts view has no settings form of its own.
 - Changing the default interval preserves the due dates of existing follow-ups.
 - Advancing the local date refreshes last-contact and overdue labels when the directory is open or resumed.
 
