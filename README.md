@@ -6,7 +6,7 @@
 
 `@lapis-notes/lapis-plugin-contacts` is the first-party external Contacts plugin for [Lapis](https://github.com/lapismd/lapis-notes). It keeps a directory of the people you work with and the replies you owe or are waiting for. Every person is one Markdown file in your vault, so your contacts stay plain text you own, can search and can edit anywhere.
 
-The runtime plugin ID is `contacts`. Package version: `@lapis-notes/lapis-plugin-contacts@0.1.0`.
+The runtime plugin ID is `contacts`. Package version: `@lapis-notes/lapis-plugin-contacts@0.1.1`.
 
 [![Contacts in the Lapis workspace](registry-assets/banner.preview.webp)](registry-assets/banner.full.webp)
 
