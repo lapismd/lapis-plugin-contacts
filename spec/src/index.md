@@ -10,7 +10,7 @@ Requirements 001–013 and 019–022 cover the standalone scaffold and in-memory
 
 - Importing the runtime exposes the plugin class and its stable `contacts` ID.
 - Preview fixtures and presentation dependencies stay outside the runtime entry point.
-- The package is validated against registry Design Core 0.14 and API 0.7 with no local links, and its API peer range admits both 0.6 and 0.7.
+- The package is validated against registry Design Core 0.14 and API 0.8 with no local links, and its API peer range admits 0.6, 0.7 and 0.8.
 
 ## LPC-REQ-002 — Contact documents
 
