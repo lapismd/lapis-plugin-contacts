@@ -13,10 +13,18 @@ import {
   type ContactsPluginData,
   type ContactsSettings,
   type ContactsSettingsPatch,
+  type GoogleLink,
 } from "./contacts-settings";
 import { createContactsSettingsDefinition } from "./contacts-settings-definition";
 import { CONTACTS_VIEW_TYPE, ContactsView } from "./contacts-view";
 import { VaultContacts } from "./vault-contacts";
+import { GoogleConflictQueue } from "./google/conflict-queue";
+import { GoogleSync } from "./google/google-sync";
+import { vaultContactFiles } from "./google/vault-contact-files";
+import {
+  GOOGLE_CONFLICTS_VIEW_TYPE,
+  GoogleConflictsView,
+} from "./google-conflicts-view";
 
 export const CONTACTS_PLUGIN_ID = "contacts";
 
@@ -27,6 +35,7 @@ const MANIFEST: PluginManifest = {
   minAppVersion: "0.0.1",
   description: "Markdown-first contact directory and follow-ups.",
   author: "Lapis Notes",
+  optionalCapabilities: ["plugin:oauth"],
 };
 
 export class ContactsPlugin extends Plugin {
@@ -37,6 +46,8 @@ export class ContactsPlugin extends Plugin {
   private readonly listeners = new Set<(settings: ContactsSettings) => void>();
   private dateTimer: ReturnType<typeof setTimeout> | null = null;
   private lastDate = "";
+  readonly googleQueue: GoogleConflictQueue;
+  readonly google: GoogleSync;
 
   constructor(app: App, manifest: PluginManifest = MANIFEST) {
     super(app, manifest);
@@ -51,6 +62,74 @@ export class ContactsPlugin extends Plugin {
           source: CONTACTS_PLUGIN_ID,
         }),
     );
+    const files = vaultContactFiles(app.vault, this.store);
+    this.googleQueue = new GoogleConflictQueue(files, {
+      get: () => this.data.google?.state ?? { snapshots: {} },
+      set: async (state) => {
+        const link = this.data.google;
+        if (link) await this.saveGoogleLink({ ...link, state });
+      },
+    });
+    this.google = new GoogleSync({
+      // `plugin.oauth` throws when the host does not admit the capability.
+      oauth: () => {
+        try {
+          return this.oauth;
+        } catch {
+          return undefined;
+        }
+      },
+      files,
+      folder: () => this.data.settings.folder,
+      link: () => this.data.google,
+      saveLink: (link) => this.saveGoogleLink(link),
+      queue: this.googleQueue,
+    });
+  }
+
+  private async saveGoogleLink(link: GoogleLink | undefined): Promise<void> {
+    const { google: _previous, ...rest } = this.data;
+    this.data = { ...rest, ...(link && { google: link }) };
+    const snapshot = structuredClone(this.data);
+    this.saveQueue = this.saveQueue
+      .catch(() => undefined)
+      .then(() => this.saveData(snapshot));
+    await this.saveQueue;
+  }
+
+  private notice(message: string) {
+    this.app.notifications.notify({
+      title: "Google contacts",
+      message,
+      severity: "info",
+      source: CONTACTS_PLUGIN_ID,
+    });
+  }
+
+  private async runGoogle(action: () => Promise<string>) {
+    try {
+      this.notice(await action());
+    } catch (error) {
+      this.app.notifications.notify({
+        title: "Google contacts",
+        message: error instanceof Error ? error.message : String(error),
+        severity: "warning",
+        source: CONTACTS_PLUGIN_ID,
+      });
+    }
+  }
+
+  async openGoogleConflicts(): Promise<void> {
+    const leaf =
+      this.app.workspace.getLeavesOfType(GOOGLE_CONFLICTS_VIEW_TYPE)[0] ??
+      this.app.workspace.getLeaf();
+    if (leaf.view.getViewType() !== GOOGLE_CONFLICTS_VIEW_TYPE)
+      await leaf.setViewState({
+        type: GOOGLE_CONFLICTS_VIEW_TYPE,
+        active: true,
+      });
+    this.app.workspace.activeLeaf = leaf;
+    await this.app.workspace.revealLeaf(leaf);
   }
 
   /** The clock deadlines are judged against; tests advance it explicitly. */
@@ -72,6 +151,42 @@ export class ContactsPlugin extends Plugin {
       (leaf: WorkspaceLeaf) =>
         new ContactsView(leaf, this.store, () => this.getSettings()),
     );
+    this.registerView(
+      GOOGLE_CONFLICTS_VIEW_TYPE,
+      (leaf: WorkspaceLeaf) => new GoogleConflictsView(leaf, this.googleQueue),
+    );
+    this.addCommand({
+      id: "google-link",
+      name: "Link Google account",
+      callback: () =>
+        void this.runGoogle(async () => {
+          const link = await this.google.connect();
+          return `Linked ${link.account}.`;
+        }),
+    });
+    this.addCommand({
+      id: "google-sync",
+      name: "Import Google contacts",
+      callback: () =>
+        void this.runGoogle(async () => {
+          const s = await this.google.sync();
+          return `${s.created} new, ${s.merged} updated, ${s.conflicts} to review.`;
+        }),
+    });
+    this.addCommand({
+      id: "google-unlink",
+      name: "Unlink Google account",
+      callback: () =>
+        void this.runGoogle(async () => {
+          await this.google.disconnect();
+          return "Google account unlinked.";
+        }),
+    });
+    this.addCommand({
+      id: "google-conflicts",
+      name: "Review Google sync conflicts",
+      callback: () => void this.openGoogleConflicts(),
+    });
     this.addCommand({
       id: "open",
       name: "Open contacts",

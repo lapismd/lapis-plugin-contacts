@@ -68,6 +68,14 @@ export const Directory: Story = {
   },
 };
 
+const COMMANDS = [
+  "contacts:google-conflicts",
+  "contacts:google-link",
+  "contacts:google-sync",
+  "contacts:google-unlink",
+  "contacts:open",
+];
+
 export const OpenProfile: Story = {
   play: async ({ canvasElement }) => {
     const canvas = await ready(canvasElement);
@@ -228,14 +236,14 @@ export const DisableAndReenable: Story = {
     const app = storyApp(canvasElement);
     const plugin = app.plugins.plugins.get("contacts")!;
     const registered = () =>
-      Object.keys(app.commands.commands).filter((id) =>
-        id.startsWith("contacts:"),
-      );
-    await expect(registered()).toEqual(["contacts:open"]);
+      Object.keys(app.commands.commands)
+        .filter((id) => id.startsWith("contacts:"))
+        .sort();
+    await expect(registered()).toEqual(COMMANDS);
     await plugin.disable();
     await expect(registered()).toEqual([]);
     await plugin.enable();
-    await expect(registered()).toEqual(["contacts:open"]);
+    await expect(registered()).toEqual(COMMANDS);
   },
 };
 

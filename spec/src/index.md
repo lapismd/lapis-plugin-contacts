@@ -283,6 +283,16 @@ Requirements 001–013 and 019–022 cover the standalone scaffold and in-memory
 - Saving writes the contact only if its file is unchanged, keeps Lapis-owned fields, and advances the stored snapshot to the imported Google fields.
 - A newer import replaces its conflict, a cleared conflict leaves the queue, and Review later keeps the file and snapshot untouched.
 
+## LPC-REQ-030 — Google account linking
+
+**Requirement.** Contacts MUST link a Google account only through the host's plugin OAuth service and import its contacts on request without holding credentials.
+
+### Acceptance details
+
+- Link, import, unlink and conflict review are commands, and a host without `plugin:oauth` reports that Google sign-in is unavailable instead of failing.
+- The plugin stores only the host connection id, the account and the import state, and a second import started during one shares its result.
+- Unlinking revokes the connection in the host, forgets the import state and clears pending conflicts.
+
 ## LPC-REQ-024 — Workspace shell review
 
 **Requirement.** The package Storybook MUST show Contacts inside the complete Lapis workspace shell, loaded through the plugin's public entry point.
