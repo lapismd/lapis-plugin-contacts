@@ -1,4 +1,4 @@
-name: Contacts preview
+name: CI and npm release
 on:
   pull_request:
   push:
@@ -46,4 +46,97 @@ jobs:
         with:
           name: contacts-storybook
           path: storybook-static/
+          if-no-files-found: error
+
+  changesets:
+    name: Version packages
+    needs: verify
+    if: needs.verify.result == 'success' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      hasChangesets: ${{ steps.changesets.outputs.hasChangesets }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # A pull request opened with the default token does not start CI, which
+      # the protected main branch requires. Use the repository-scoped app token
+      # when the app is installed; otherwise fall back to the default token and
+      # close and reopen the version pull request to start its checks.
+      - name: Mint repository-scoped version PR token
+        id: app
+        if: vars.LAPIS_DEPENDENCY_APP_CLIENT_ID != ''
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3
+        with:
+          client-id: ${{ vars.LAPIS_DEPENDENCY_APP_CLIENT_ID }}
+          private-key: ${{ secrets.LAPIS_DEPENDENCY_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ github.event.repository.name }}
+          permission-contents: write
+          permission-pull-requests: write
+      - id: changesets
+        uses: changesets/action@v1.8.0
+        with:
+          version: pnpm release:version
+          commitMode: github-api
+          createGithubReleases: false
+          title: "chore: version Contacts package"
+          commit: "chore: version Contacts package"
+        env:
+          GITHUB_TOKEN: ${{ steps.app.outputs.token || secrets.GITHUB_TOKEN }}
+
+  publish:
+    name: Publish and verify npm release
+    needs: [verify, changesets]
+    if: needs.verify.result == 'success' && needs.changesets.result == 'success' && github.ref == 'refs/heads/main' && needs.changesets.outputs.hasChangesets != 'true'
+    runs-on: ubuntu-latest
+    environment: npm-production
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v6
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Install dependencies and current npm
+        run: |
+          pnpm install --frozen-lockfile
+          npm install --global npm@12.0.2
+      - uses: actions/download-artifact@v8
+        with:
+          name: contacts-npm-${{ github.sha }}
+          path: .release
+      - name: Sign and verify npm-compatible provenance for the qualified artifact
+        run: pnpm release:attest
+      - name: Check inherited release credentials without exposing them
+        run: |
+          if [ -n "$NODE_AUTH_TOKEN" ]; then
+            npm whoami --registry=https://registry.npmjs.org
+          else
+            echo "No inherited token; npm will use the configured trusted publisher."
+          fi
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      - run: pnpm release:publish
+        env:
+          LAPIS_CONTACTS_RELEASE_APPROVED: "1"
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: contacts-registry-receipt-${{ github.sha }}
+          path: .release/
+          include-hidden-files: true
           if-no-files-found: error

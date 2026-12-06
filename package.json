@@ -7,6 +7,9 @@
     "type": "git",
     "url": "git+https://github.com/lapismd/lapis-plugin-contacts.git"
   },
+  "publishConfig": {
+    "access": "public"
+  },
   "type": "module",
   "packageManager": "pnpm@10.34.5",
   "engines": {
@@ -16,6 +19,7 @@
     "dist",
     "manifest.json",
     "LICENSE",
+    "CHANGELOG.md",
     "schemas/contact.schema.json"
   ],
   "types": "./dist/types/lib/index.d.ts",
@@ -37,7 +41,7 @@
     "build-storybook": "storybook build --disable-telemetry",
     "storybook": "storybook dev --port 7047 --exact-port --no-open --disable-telemetry",
     "publint": "publint",
-    "smoke:packed": "node scripts/packed-consumer-smoke.mjs",
+    "smoke:packed": "node scripts/smoke-packed.mjs",
     "registry:media:capture": "node scripts/registry-media.mjs",
     "registry:media:check": "node scripts/registry-media.mjs --check",
     "spec:check": "spec-validator check",
@@ -46,12 +50,19 @@
     "spec:build": "spec-validator build",
     "spec:search": "spec-validator search",
     "spec:index": "spec-validator index",
-    "spec:serve": "spec-validator serve"
+    "spec:serve": "spec-validator serve",
+    "changeset": "changeset",
+    "release:version": "node scripts/release.mjs version",
+    "release:prepare": "node scripts/release.mjs prepare",
+    "release:attest": "node scripts/release.mjs attest",
+    "release:publish": "node scripts/release.mjs publish",
+    "release:verify": "node scripts/release.mjs verify"
   },
   "peerDependencies": {
     "@lapis-notes/api": "^0.6.15 || ^0.7.0 || ^0.8.0"
   },
   "devDependencies": {
+    "@changesets/cli": "^3.0.3",
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.44.2",
     "@fontsource-variable/dm-sans": "^5.2.8",
@@ -91,6 +102,7 @@
     "react": "19.2.8",
     "react-dom": "19.2.8",
     "sharp": "0.35.5",
+    "sigstore": "4.1.1",
     "storybook": "10.6.5",
     "svelte": "5.56.10",
     "svelte-check": "4.3.1",
