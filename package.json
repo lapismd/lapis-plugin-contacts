@@ -37,6 +37,7 @@
     "build-storybook": "storybook build --disable-telemetry",
     "storybook": "storybook dev --port 7047 --exact-port --no-open --disable-telemetry",
     "publint": "publint",
+    "smoke:packed": "node scripts/packed-consumer-smoke.mjs",
     "registry:media:capture": "node scripts/registry-media.mjs",
     "registry:media:check": "node scripts/registry-media.mjs --check",
     "spec:check": "spec-validator check",
