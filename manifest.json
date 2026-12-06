@@ -8,6 +8,7 @@
   "distribution": "first-party-external",
   "provenance": "official",
   "enabledByDefault": false,
+  "optionalCapabilities": ["plugin:oauth"],
   "lapis": {
     "manifestVersion": 1,
     "runtime": {

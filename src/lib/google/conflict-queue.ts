@@ -27,7 +27,7 @@ export class GoogleConflictQueue {
     private readonly files: ContactFiles,
     private readonly state: {
       get(): ImportState;
-      set(next: ImportState): void;
+      set(next: ImportState): void | Promise<void>;
     },
   ) {}
 
@@ -84,7 +84,7 @@ export class GoogleConflictQueue {
     );
     await this.files.write(path, source, local.source);
     const current = this.state.get();
-    this.state.set({
+    await this.state.set({
       ...current,
       // The remote side is now imported, so the next import diffs against it.
       snapshots: { ...current.snapshots, [path]: entry.right },

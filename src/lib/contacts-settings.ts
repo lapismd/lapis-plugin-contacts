@@ -23,7 +23,19 @@ export type ContactsSettings = {
   showActivitySidebar: boolean;
 };
 export type ContactsSettingsPatch = Partial<ContactsSettings>;
-export type ContactsPluginData = { version: 1; settings: ContactsSettings };
+/** A linked Google account and what the last import left behind. */
+export type GoogleLink = {
+  /** The host's connection handle; the host holds the tokens. */
+  connectionId: string;
+  /** The account that scopes every remote identity. */
+  account: string;
+  state: { syncToken?: string; snapshots: Record<string, string> };
+};
+export type ContactsPluginData = {
+  version: 1;
+  settings: ContactsSettings;
+  google?: GoogleLink;
+};
 
 export const CONTACTS_DATA_VERSION = 1;
 export const DEFAULT_CONTACTS_SETTINGS: Readonly<ContactsSettings> = {
@@ -133,7 +145,34 @@ export function migrateContactsData(raw: unknown): ContactsPluginData {
       // Keep the default for an invalid or missing field.
     }
   }
-  return { version: CONTACTS_DATA_VERSION, settings };
+  const google = readGoogleLink((raw as { google?: unknown } | null)?.google);
+  return {
+    version: CONTACTS_DATA_VERSION,
+    settings,
+    ...(google && { google }),
+  };
+}
+
+function readGoogleLink(value: unknown): GoogleLink | undefined {
+  if (!value || typeof value !== "object") return undefined;
+  const link = value as Partial<GoogleLink>;
+  if (typeof link.connectionId !== "string" || !link.connectionId)
+    return undefined;
+  if (typeof link.account !== "string" || !link.account) return undefined;
+  const state = link.state;
+  const snapshots: Record<string, string> = {};
+  for (const [path, text] of Object.entries(state?.snapshots ?? {}))
+    if (typeof text === "string") snapshots[path] = text;
+  return {
+    connectionId: link.connectionId,
+    account: link.account,
+    state: {
+      ...(typeof state?.syncToken === "string" && {
+        syncToken: state.syncToken,
+      }),
+      snapshots,
+    },
+  };
 }
 
 /** The local calendar date as `YYYY-MM-DD`. */
