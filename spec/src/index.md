@@ -272,6 +272,17 @@ Requirements 001–013 and 019–022 cover the standalone scaffold and in-memory
 - A new Person creates one contact file, a linked Person merges through the reconciliation rules and a repeated import reports it unchanged.
 - A conflict, an ambiguous shared email or a deleted Person is reported to the caller and leaves the vault and the stored snapshot untouched.
 
+## LPC-REQ-029 — Google conflict review
+
+**Requirement.** Contacts MUST let a person review each Google conflict in Design Core's three-way merge editor and write only the reviewed Google fields.
+
+### Acceptance details
+
+- The review shows Local, Resolved and Google panes for the Google-owned fields, starts from the last import and lists every contact with a conflict.
+- Use local, Use Google or manual edits resolve a conflict, and Save resolution stays disabled until none remain open.
+- Saving writes the contact only if its file is unchanged, keeps Lapis-owned fields, and advances the stored snapshot to the imported Google fields.
+- A newer import replaces its conflict, a cleared conflict leaves the queue, and Review later keeps the file and snapshot untouched.
+
 ## LPC-REQ-024 — Workspace shell review
 
 **Requirement.** The package Storybook MUST show Contacts inside the complete Lapis workspace shell, loaded through the plugin's public entry point.
