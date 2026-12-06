@@ -21,6 +21,7 @@ export const PERSON_FIELDS = [
   "urls",
   "userDefined",
   "addresses",
+  "memberships",
   "metadata",
 ] as const;
 
@@ -183,4 +184,32 @@ export async function updateContact(
       throw new StaleContactError(error.message);
     throw error;
   }
+}
+
+/** Names of the user's own contact groups, by resource name. */
+export async function listContactGroups(
+  transport: PeopleTransport,
+  options: Pick<ListOptions, "sleep" | "retries"> = {},
+): Promise<Map<string, string>> {
+  const names = new Map<string, string>();
+  let pageToken: string | undefined;
+  do {
+    const query = new URLSearchParams({
+      groupFields: "name,groupType",
+      pageSize: "200",
+      ...(pageToken ? { pageToken } : {}),
+    });
+    const page = await request(
+      transport,
+      PEOPLE_ORIGIN + "/v1/contactGroups?" + query,
+      options,
+    );
+    for (const group of (page.contactGroups as
+      | { resourceName: string; name?: string; groupType?: string }[]
+      | undefined) ?? [])
+      if (group.groupType === "USER_CONTACT_GROUP" && group.name)
+        names.set(group.resourceName, group.name);
+    pageToken = (page.nextPageToken as string | undefined) || undefined;
+  } while (pageToken);
+  return names;
 }

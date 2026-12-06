@@ -19,6 +19,12 @@ export function createFakePeopleApi(
   const expired = new Set<string>();
   const api = {
     requests,
+    /** Contact groups the fake account has; set before importing. */
+    groups: [] as {
+      resourceName: string;
+      name?: string;
+      groupType?: string;
+    }[],
     /** Fail the next request with this status (retries consume these in order). */
     failNext(status: number, body = "", headers: Record<string, string> = {}) {
       failures.push({ status, body, headers });
@@ -47,6 +53,12 @@ export function createFakePeopleApi(
           body: failure.body ?? "",
         };
       const query = new URL(url).searchParams;
+      if (new URL(url).pathname === "/v1/contactGroups")
+        return {
+          status: 200,
+          headers: {},
+          body: JSON.stringify({ contactGroups: api.groups }),
+        };
       if (init?.method === "PATCH") {
         const edit = JSON.parse(init.body ?? "{}") as GooglePerson;
         const name = decodeURIComponent(
