@@ -241,14 +241,14 @@ Requirements 001–013 and 019–022 cover the standalone scaffold and in-memory
 
 ## LPC-REQ-023 — Google synchronization
 
-**Requirement.** A future Google sync adapter MUST reconcile People fields by remote identity while preserving Lapis-owned fields and contact history.
+**Requirement.** The Google sync adapter MUST reconcile People fields by remote identity while preserving Lapis-owned fields and contact history.
 
 ### Acceptance details
 
 - Updates use the linked account, remote resource name and CONTACT source etag to detect conflicts.
 - Field masks preserve omitted data and unedited sources during partial reads and writes.
 - Repeated imports and updates preserve the local ID, related-person references, interactions, follow-ups, tags, groups, notes and address date ranges.
-- Photo upload, group membership, deletion, initial and incremental sync require adapter acceptance against the People API.
+- Initial and incremental import, write-back and stale-etag refusal are accepted against the real People API by the opt-in live lane; photo upload and remote deletion are not synchronized.
 
 ## LPC-REQ-027 — Google reconciliation
 
