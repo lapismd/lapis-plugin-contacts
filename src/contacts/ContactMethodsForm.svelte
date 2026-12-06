@@ -1,5 +1,11 @@
 <script lang="ts">
+  import ContactFormSection from "./ContactFormSection.svelte";
   import { tick } from "svelte";
+  import GlobeIcon from "@lucide/svelte/icons/globe";
+  import ListIcon from "@lucide/svelte/icons/list";
+  import MailIcon from "@lucide/svelte/icons/mail";
+  import PhoneIcon from "@lucide/svelte/icons/phone";
+  import FormAddButton from "@lapismd/design-core/forms/FormAddButton.svelte";
   import AddSectionChooser from "@lapismd/design-core/forms/AddSectionChooser.svelte";
   import EntryActions from "@lapismd/design-core/forms/EntryActions.svelte";
   import FormField from "@lapismd/design-core/forms/FormField.svelte";
@@ -12,12 +18,24 @@
 
   let { methods = $bindable() }: { methods: ContactMethods } = $props();
   const id = $props.id();
+  const icons = {
+    emails: MailIcon,
+    phones: PhoneIcon,
+    urls: GlobeIcon,
+    customFields: ListIcon,
+  } as const;
   const options = methodKinds.map((kind) => ({
     value: kind,
     label: methodInfo[kind].name,
+    icon: icons[kind],
   }));
   let choosing = $state(false);
   let label = $state("");
+
+  function openChooser() {
+    label = "";
+    choosing = true;
+  }
 
   async function add(value: string) {
     const kind = methodKinds.find((kind) => kind === value);
@@ -30,8 +48,10 @@
   }
 </script>
 
-<section aria-label="Contact details">
-  <h3>Contact details</h3>
+<ContactFormSection
+  title="Contact details"
+  empty={methodKinds.every((kind) => !methods[kind].length)}
+>
   {#each methodKinds as kind}
     {@const info = methodInfo[kind]}
     {#each methods[kind] as entry, index (entry)}
@@ -72,21 +92,22 @@
       </div>
     {/each}
   {/each}
-  {#if choosing}<p class="detail-label-caption">Label (optional)</p>{/if}
-  <AddSectionChooser
-    open={choosing}
-    title={label}
-    {options}
-    addLabel="Add contact detail"
-    inputLabel="Detail label (optional)"
-    cancelLabel="Cancel adding detail"
-    optionLabel="Contact type"
-    onOpen={() => {
-      label = "";
-      choosing = true;
-    }}
-    onCancel={() => (choosing = false)}
-    onTitleChange={(next) => (label = next)}
-    onChoose={add}
-  />
-</section>
+  {#if choosing}
+    <p class="detail-label-caption">Label (optional)</p>
+    <AddSectionChooser
+      open
+      title={label}
+      {options}
+      addLabel="Add contact detail"
+      inputLabel="Detail label (optional)"
+      cancelLabel="Cancel adding detail"
+      optionLabel="Contact type"
+      onOpen={openChooser}
+      onCancel={() => (choosing = false)}
+      onTitleChange={(next) => (label = next)}
+      onChoose={add}
+    />
+  {:else}
+    <FormAddButton label="Add contact detail" onclick={openChooser} />
+  {/if}
+</ContactFormSection>

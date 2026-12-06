@@ -15,25 +15,30 @@
   "files": [
     "dist",
     "manifest.json",
-    "LICENSE"
+    "LICENSE",
+    "schemas/contact.schema.json"
   ],
-  "types": "./dist/index.d.ts",
+  "types": "./dist/types/lib/index.d.ts",
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
+      "types": "./dist/types/lib/index.d.ts",
       "import": "./dist/index.js",
       "default": "./dist/index.js"
-    }
+    },
+    "./styles.css": "./dist/styles.css",
+    "./contact.schema.json": "./schemas/contact.schema.json"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && vite build --config vite.bundle.config.ts && node scripts/check-runtime-imports.mjs",
     "check": "pnpm check:app-ownership && svelte-check --tsconfig ./tsconfig.app.json --fail-on-warnings",
     "check:app-ownership": "node scripts/check-app-ownership.mjs",
-    "test": "vitest run --project unit",
+    "test": "vitest run --project unit --project runtime",
     "test:storybook": "vitest run --project storybook",
     "build-storybook": "storybook build --disable-telemetry",
     "storybook": "storybook dev --port 7047 --exact-port --no-open --disable-telemetry",
     "publint": "publint",
+    "registry:media:capture": "node scripts/registry-media.mjs",
+    "registry:media:check": "node scripts/registry-media.mjs --check",
     "spec:check": "spec-validator check",
     "spec:validate": "spec-validator validate",
     "spec:first": "spec-validator first",
@@ -43,7 +48,7 @@
     "spec:serve": "spec-validator serve"
   },
   "peerDependencies": {
-    "@lapis-notes/api": "^0.6.15"
+    "@lapis-notes/api": "^0.6.15 || ^0.7.0"
   },
   "devDependencies": {
     "@codemirror/state": "^6.7.6",
@@ -52,13 +57,19 @@
     "@fontsource-variable/inter": "5.3.0",
     "@fontsource-variable/source-code-pro": "5.2.7",
     "@internationalized/date": "^3.12.4",
-    "@lapis-notes/api": "^0.6.15",
+    "@lapis-notes/api": "^0.7.0",
+    "@lapis-notes/file-explorer": "^0.2.9",
     "@lapis-notes/markdown": "^0.3.3",
-    "@lapismd/design-core": "~0.13.7",
+    "@lapis-notes/search": "^0.1.15",
+    "@lapis-notes/ui": "^0.2.9",
+    "@lapis-notes/workspace": "^0.4.14",
+    "@lapismd/design-core": "~0.14.0",
     "@lapismd/mira": "~0.2.0",
     "@lapismd/spec-validator": "^0.2.1",
+    "@lapismd/storybook-addon-visual-delta": "0.1.5",
     "@lucide/svelte": "^0.523.0",
     "@storybook/addon-a11y": "10.6.5",
+    "@storybook/addon-docs": "10.6.5",
     "@storybook/addon-themes": "10.6.5",
     "@storybook/addon-vitest": "10.6.5",
     "@storybook/svelte-vite": "10.6.5",
@@ -67,14 +78,18 @@
     "@tsconfig/svelte": "5.0.5",
     "@types/node": "^24.10.0",
     "@vitest/browser-playwright": "4.1.12",
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1",
     "aria-query": "5.3.2",
     "bits-ui": "2.20.2",
+    "es-module-lexer": "^3.0.5",
     "playwright": "1.62.1",
     "prettier": "^3.10.2",
     "prettier-plugin-svelte": "^3.5.2",
     "publint": "0.3.12",
     "react": "19.2.8",
     "react-dom": "19.2.8",
+    "sharp": "0.35.5",
     "storybook": "10.6.5",
     "svelte": "5.56.10",
     "svelte-check": "4.3.1",
@@ -83,5 +98,8 @@
     "vite": "6.4.5",
     "vitest": "4.1.12",
     "yaml": "^2.9.0"
-  }
+  },
+  "sideEffects": [
+    "**/*.css"
+  ]
 }

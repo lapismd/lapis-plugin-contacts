@@ -1,10 +1,36 @@
-import { parse, parseDocument, stringify } from "yaml";
+import type { DropTarget } from "./contact-selection";
+import { isMap, isNode, isScalar, parse, parseDocument, stringify } from "yaml";
 import {
   methodInfo,
   methodKinds,
   readMethods,
+  storedMethods,
   type ContactMethods,
 } from "./contact-methods";
+
+import { epoch, readContactFields, type ContactFields } from "./contact-fields";
+
+import {
+  primary,
+  fullName,
+  editedNames,
+  validateBirthday,
+  type PersonName,
+  type Organization,
+  type Birthday,
+  type Photo,
+} from "./person";
+import { checkFrontmatter } from "./validate-frontmatter";
+
+const optionalLists = [
+  "tags",
+  "addresses",
+  "significantDates",
+  "relatedPeople",
+  "organizations",
+  "birthdays",
+  "photos",
+] as const;
 
 export type Direction = "mine" | "theirs";
 export type Interaction = { date: string; channel: string; note: string };
@@ -16,117 +42,154 @@ export type FollowUp = {
   due: string;
   resolved?: string;
 };
-export type Profile = ContactMethods & {
-  name: string;
-  role: string;
-  organisation: string;
-  groups: string[];
-  favourite: boolean;
-  notes: string;
-};
+export type Profile = ContactMethods &
+  ContactFields & {
+    name: string;
+    names: PersonName[];
+    organizations: Organization[];
+    birthdays: Birthday[];
+    photos: Photo[];
+    avatarBackground?: string;
+    groups: string[];
+    favourite: boolean;
+    notes: string;
+  };
 export type Contact = Profile & {
   path: string;
+  resourceName: string;
   interactions: Interaction[];
   followUps: FollowUp[];
 };
 export const blankProfile = (): Profile => ({
   name: "",
-  role: "",
-  organisation: "",
+  names: [],
+  organizations: [],
+  birthdays: [],
+  photos: [],
   emails: [],
   phones: [],
   urls: [],
+  tags: [],
+  addresses: [],
+  significantDates: [],
+  relatedPeople: [],
+  customFields: [],
   groups: [],
   favourite: false,
   notes: "",
 });
 
 const frontmatter = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/;
-export function readContact(path: string, source: string): Contact {
+const newResourceName = () => "contacts/" + crypto.randomUUID();
+export function readContact(
+  path: string,
+  source: string,
+  assignId = newResourceName,
+): Contact {
   const parts = frontmatter.exec(source);
   if (!parts) throw Error("Missing frontmatter in " + path);
   const fields = parse(parts[1]);
-  if (typeof fields?.name !== "string" || !fields.name.trim())
-    throw Error("Missing name in " + path);
-  for (const key of ["role", "organisation"]) {
-    if (key in fields && typeof fields[key] !== "string")
-      throw Error(key + " must be text.");
-  }
-  if ("favourite" in fields && typeof fields.favourite !== "boolean")
-    throw Error("favourite must be true or false.");
-  if (
-    "groups" in fields &&
-    (!Array.isArray(fields.groups) ||
-      !fields.groups.every(
-        (group: unknown) => typeof group === "string" && group.trim(),
-      ) ||
-      new Set(fields.groups).size !== fields.groups.length)
-  )
-    throw Error("groups must be a list of unique names.");
-  for (const key of ["interactions", "followUps"])
-    if (key in fields && !Array.isArray(fields[key]))
-      throw Error(key + " must be a list.");
-  for (const item of fields.interactions ?? []) {
-    if (
-      !item ||
-      typeof item.channel !== "string" ||
-      typeof item.note !== "string"
-    )
-      throw Error("Each interaction needs a channel and note.");
-    epoch(item.date);
-  }
+  if (!fields || typeof fields !== "object" || Array.isArray(fields))
+    throw Error("Invalid contact frontmatter in " + path);
+  checkFrontmatter(fields);
+  const names: PersonName[] =
+    fields.names ?? (fields.name ? [{ unstructuredName: fields.name }] : []);
+  const organizations: Organization[] =
+    fields.organizations ??
+    (fields.organisation || fields.role
+      ? [{ name: fields.organisation ?? "", title: fields.role ?? "" }]
+      : []);
+  const name =
+    fullName(primary(names)) ||
+    fields.name ||
+    fields.emailAddresses?.[0]?.value ||
+    primary(organizations)?.name ||
+    fields.resourceName;
+  if (!name) throw Error("Missing name in " + path);
+  for (const birthday of fields.birthdays ?? []) validateBirthday(birthday);
   const ids = new Set<string>();
   for (const item of fields.followUps ?? []) {
-    if (
-      !item ||
-      typeof item.id !== "string" ||
-      !item.id ||
-      ids.has(item.id) ||
-      typeof item.topic !== "string" ||
-      !item.topic.trim() ||
-      !["mine", "theirs"].includes(item.direction)
-    )
-      throw Error("Each follow-up needs a unique ID, topic and direction.");
+    if (ids.has(item.id)) throw Error("Each follow-up needs a unique ID.");
     ids.add(item.id);
     epoch(item.opened);
     epoch(item.due);
     if (item.resolved !== undefined) epoch(item.resolved);
   }
-  const { email, phone, ...metadata } = fields;
-  return {
+  const {
+    email,
+    phone,
+    emailAddresses,
+    phoneNumbers,
+    userDefined,
+    role,
+    organisation,
+    ...metadata
+  } = fields;
+  const profile = {
     ...blankProfile(),
     interactions: [],
     followUps: [],
     ...metadata,
-    emails: readMethods("emails", fields.emails, email),
-    phones: readMethods("phones", fields.phones, phone),
+    resourceName: fields.resourceName ?? assignId(),
+    name,
+    names,
+    organizations,
+    emails: readMethods(
+      "emails",
+      [...(emailAddresses ?? []), ...(fields.emails ?? [])],
+      email,
+    ),
+    phones: readMethods(
+      "phones",
+      [...(phoneNumbers ?? []), ...(fields.phones ?? [])],
+      phone,
+    ),
     urls: readMethods("urls", fields.urls),
+    customFields: readMethods("customFields", [
+      ...(userDefined ?? []),
+      ...(fields.customFields ?? []),
+    ]),
+    ...readContactFields(fields, path),
     path,
     notes: source.slice(parts[0].length),
   };
+  if (profile.relatedPeople.includes(profile.resourceName))
+    throw Error("A contact cannot be related to itself.");
+  return profile;
 }
-export function writeContact({
-  path: _path,
-  notes,
-  ...frontmatter
-}: Contact): string {
-  const fields: Record<string, unknown> = { ...frontmatter };
+
+function storedFields(contact: Contact) {
+  const { path, notes, name, ...values } = contact;
+  const fields: Record<string, unknown> = { ...values };
   for (const kind of methodKinds) {
-    if (!frontmatter[kind].length) delete fields[kind];
+    delete fields[kind];
+    if (values[kind].length)
+      fields[methodInfo[kind].key] = storedMethods(kind, values[kind]);
   }
-  return "---\n" + stringify(fields, { lineWidth: 0 }) + "---\n" + notes;
+  for (const key of optionalLists) {
+    if (!values[key].length) delete fields[key];
+  }
+  if (!values.names.length) delete fields.names;
+  if (!values.avatarBackground) delete fields.avatarBackground;
+  return fields;
+}
+
+export function writeContact(contact: Contact): string {
+  const fields = storedFields(contact);
+  checkFrontmatter(fields);
+  return (
+    "---\n" + stringify(fields, { lineWidth: 0 }) + "---\n" + contact.notes
+  );
+}
+
+function withResourceName(source: string, id: string) {
+  return source.replace(
+    /^---(\r?\n)/,
+    (_, newline: string) =>
+      "---" + newline + "resourceName: " + JSON.stringify(id) + newline,
+  );
 }
 const MS_PER_DAY = 86400000;
-function epoch(value: string) {
-  const date = new Date(value + "T00:00:00Z");
-  if (
-    !/^\d{4}-\d{2}-\d{2}$/.test(value) ||
-    !Number.isFinite(+date) ||
-    date.toISOString().slice(0, 10) !== value
-  )
-    throw Error("Choose a valid date.");
-  return date.getTime();
-}
 export function addDays(date: string, days: number) {
   return new Date(epoch(date) + days * MS_PER_DAY).toISOString().slice(0, 10);
 }
@@ -147,6 +210,11 @@ export const pending = (contact: Contact) =>
   contact.followUps
     .filter((item) => !item.resolved)
     .sort((a, b) => a.due.localeCompare(b.due));
+/** Resolved follow-ups, most recently resolved first. */
+export const completed = (contact: Contact) =>
+  contact.followUps
+    .filter((item) => item.resolved)
+    .sort((a, b) => b.resolved!.localeCompare(a.resolved!));
 export const directionLabel = (direction: Direction) =>
   direction === "mine" ? "I owe a reply" : "Waiting on them";
 export function lastContact(contact: Contact, today: string) {
@@ -175,12 +243,17 @@ export function matches(contact: Contact, filter: string, search: string) {
     pending(contact).some((item) => item.direction === filter);
   const text = [
     contact.name,
-    contact.role,
-    contact.organisation,
+    ...contact.organizations.flatMap((org) => [
+      org.name,
+      org.title,
+      org.department,
+    ]),
+    ...contact.names.map(fullName),
     ...methodKinds.flatMap((kind) =>
       contact[kind].flatMap((entry) => [entry.label, entry.value]),
     ),
     ...contact.groups,
+    ...contact.tags,
   ]
     .join(" ")
     .toLocaleLowerCase();
@@ -191,11 +264,14 @@ export class MemoryContacts {
   readonly files: Map<string, string>;
   folder = "contacts";
   interval = 7;
-  constructor(
-    seed: Record<string, string>,
-    readonly today: string,
-  ) {
+  private readonly clock: () => string;
+  constructor(seed: Record<string, string>, today: string | (() => string)) {
     this.files = new Map(Object.entries(seed));
+    this.clock = typeof today === "function" ? today : () => today;
+  }
+  /** The current calendar date, evaluated on every read so deadlines roll over. */
+  get today(): string {
+    return this.clock();
   }
   list() {
     return [...this.files]
@@ -204,7 +280,16 @@ export class MemoryContacts {
           path.slice(0, path.lastIndexOf("/")) === this.folder &&
           path.endsWith(".md"),
       )
-      .map(([path, source]) => readContact(path, source))
+      .map(([path, source]) => {
+        let assigned: string | undefined;
+        const contact = readContact(
+          path,
+          source,
+          () => (assigned = newResourceName()),
+        );
+        if (assigned) this.files.set(path, withResourceName(source, assigned));
+        return contact;
+      })
       .sort((a, b) => a.name.localeCompare(b.name));
   }
   configure(folder: string, interval: number) {
@@ -226,17 +311,32 @@ export class MemoryContacts {
     let path = existing?.path ?? this.folder + "/" + stem + ".md";
     for (let i = 2; !existing && this.files.has(path); i++)
       path = this.folder + "/" + stem + "-" + i + ".md";
-    this.put({
-      interactions: [],
-      followUps: [],
-      ...existing,
-      ...profile,
-      emails: readMethods("emails", profile.emails),
-      phones: readMethods("phones", profile.phones),
-      urls: readMethods("urls", profile.urls),
-      name,
-      path,
-    });
+    const resourceName = existing?.resourceName || newResourceName();
+    if (profile.relatedPeople.includes(resourceName))
+      throw Error("A contact cannot be related to itself.");
+    const names = profile.names;
+    this.put(
+      {
+        interactions: [],
+        followUps: [],
+        ...existing,
+        ...profile,
+        emails: readMethods("emails", profile.emails),
+        phones: readMethods("phones", profile.phones),
+        urls: readMethods("urls", profile.urls),
+        customFields: readMethods("customFields", profile.customFields),
+        ...readContactFields(profile, path),
+        resourceName,
+        names:
+          name !== fullName(primary(names)) &&
+          (!existing || name !== existing.name)
+            ? editedNames(names, name, primary(names) ?? {})
+            : names,
+        name,
+        path,
+      },
+      existing,
+    );
     return path;
   }
   source(path: string) {
@@ -249,13 +349,28 @@ export class MemoryContacts {
       throw Error(
         "This contact changed while you were editing. Copy your draft and reopen the file.",
       );
-    readContact(path, source);
-    this.files.set(path, source);
+    const original = readContact(path, expected);
+    const header = frontmatter.exec(source);
+    const needsId = header && !parseDocument(header[1]).has("resourceName");
+    const next = needsId
+      ? withResourceName(source, original.resourceName || newResourceName())
+      : source;
+    const edited = readContact(path, next);
+    if (
+      edited.resourceName &&
+      original.resourceName &&
+      edited.resourceName !== original.resourceName
+    )
+      throw Error("The contact resourceName is permanent.");
+    this.files.set(path, next);
   }
-  private put(contact: Contact) {
+  private put(contact: Contact, base?: Contact) {
     const existing = this.files.get(contact.path);
     if (existing === undefined) {
-      this.files.set(contact.path, writeContact(contact));
+      if (base) throw Error("This contact no longer exists.");
+      const source = writeContact(contact);
+      readContact(contact.path, source);
+      this.files.set(contact.path, source);
       return;
     }
     const previous = readContact(contact.path, existing);
@@ -263,44 +378,82 @@ export class MemoryContacts {
     const document = parseDocument(header[1]);
     // Update owned fields in the existing YAML document so unrelated keys,
     // comments and scalar styles survive a form edit.
-    for (const key of [
-      "name",
-      "organisation",
-      "role",
-      "groups",
-      "favourite",
-      "interactions",
-      "followUps",
-    ] as const) {
-      if (JSON.stringify(previous[key]) !== JSON.stringify(contact[key]))
-        document.set(key, contact[key]);
-    }
-    for (const kind of methodKinds) {
-      if (JSON.stringify(previous[kind]) === JSON.stringify(contact[kind]))
-        continue;
-      const legacy = methodInfo[kind].legacy;
-      if (legacy) document.delete(legacy);
-      if (contact[kind].length) document.set(kind, contact[kind]);
-      else document.delete(kind);
+    if (!base || base.resourceName !== previous.resourceName)
+      throw Error("The contact identity changed during editing.");
+    const before = storedFields(base);
+    const latest = storedFields(previous);
+    const after = storedFields(contact);
+    checkFrontmatter(after);
+    for (const birthday of contact.birthdays) validateBirthday(birthday);
+    const aliases: Record<string, string[]> = {
+      names: ["name"],
+      organizations: ["organisation", "role"],
+      emailAddresses: ["email", "emails"],
+      phoneNumbers: ["phone", "phones"],
+      userDefined: ["customFields"],
+    };
+    for (const key of new Set([
+      ...Object.keys(before),
+      ...Object.keys(after),
+    ])) {
+      const oldValue = JSON.stringify(before[key]);
+      const nextValue = JSON.stringify(after[key]);
+      const currentValue = JSON.stringify(latest[key]);
+      if (oldValue === nextValue || currentValue === nextValue) continue;
+      if (oldValue !== currentValue)
+        throw Error(
+          key +
+            " changed while you were editing. Reopen the contact to reconcile your draft.",
+        );
+      for (const alias of aliases[key] ?? []) {
+        if (!isMap(document.contents)) continue;
+        const pair = document.contents.items.find(
+          (pair) => isScalar(pair.key) && pair.key.value === alias,
+        );
+        if (!pair) continue;
+        // A comment immediately above an old key belongs to its YAML node.
+        // Carry it forward when replacing that key with the People field.
+        for (const node of [pair.key, pair.value]) {
+          if (!isNode(node)) continue;
+          const comments = [
+            document.commentBefore,
+            node.commentBefore,
+            node.comment,
+          ].filter(Boolean);
+          if (comments.length) document.commentBefore = comments.join("\n");
+        }
+        document.delete(alias);
+      }
+      if (after[key] === undefined) document.delete(key);
+      else document.set(key, after[key]);
     }
     const newline = header[0].startsWith("---\r\n") ? "\r\n" : "\n";
-    this.files.set(
-      contact.path,
-      [
-        "---",
-        document.toString({ lineWidth: 0 }).trimEnd().replaceAll("\n", newline),
-        "---",
-        contact.notes,
-      ].join(newline),
-    );
+    const notesChanged = contact.notes !== base.notes;
+    if (
+      notesChanged &&
+      previous.notes !== base.notes &&
+      previous.notes !== contact.notes
+    )
+      throw Error("Notes changed while you were editing.");
+    const next = [
+      "---",
+      document.toString({ lineWidth: 0 }).trimEnd().replaceAll("\n", newline),
+      "---",
+      notesChanged ? contact.notes : previous.notes,
+    ].join(newline);
+    readContact(contact.path, next);
+    this.files.set(contact.path, next);
   }
   log(contact: Contact, interaction: Interaction) {
     if (epoch(interaction.date) > epoch(this.today))
       throw Error("Choose today or an earlier date.");
-    this.put({
-      ...contact,
-      interactions: [...contact.interactions, interaction],
-    });
+    this.put(
+      {
+        ...contact,
+        interactions: [...contact.interactions, interaction],
+      },
+      contact,
+    );
   }
   open(
     contact: Contact,
@@ -310,43 +463,139 @@ export class MemoryContacts {
   ) {
     if (!topic.trim()) throw Error("Enter a topic.");
     epoch(due);
-    this.put({
-      ...contact,
-      followUps: [
-        ...contact.followUps,
-        {
-          id: crypto.randomUUID(),
-          topic: topic.trim(),
-          direction,
-          due,
-          opened: this.today,
-        },
-      ],
-    });
+    this.put(
+      {
+        ...contact,
+        followUps: [
+          ...contact.followUps,
+          {
+            id: crypto.randomUUID(),
+            topic: topic.trim(),
+            direction,
+            due,
+            opened: this.today,
+          },
+        ],
+      },
+      contact,
+    );
+  }
+  /** Changes an open follow-up's topic, direction or due date in place. */
+  edit(
+    contact: Contact,
+    id: string,
+    changes: Partial<Pick<FollowUp, "topic" | "direction" | "due">>,
+  ) {
+    const topic = changes.topic?.trim();
+    if (changes.topic !== undefined && !topic) throw Error("Enter a topic.");
+    if (changes.due !== undefined) epoch(changes.due);
+    this.put(
+      {
+        ...contact,
+        followUps: contact.followUps.map((item) =>
+          item.id === id && !item.resolved
+            ? {
+                ...item,
+                ...changes,
+                ...(topic !== undefined && { topic }),
+              }
+            : item,
+        ),
+      },
+      contact,
+    );
+  }
+  /**
+   * Adds contacts to Favourites or a group, as a sidebar drop does.
+   * Returns how many changed; ones already there are left untouched.
+   */
+  file(contacts: Contact[], target: DropTarget) {
+    let changed = 0;
+    for (const contact of contacts) {
+      const next =
+        target.kind === "favourites"
+          ? contact.favourite
+            ? null
+            : { ...contact, favourite: true }
+          : contact.groups.includes(target.group)
+            ? null
+            : { ...contact, groups: [...contact.groups, target.group] };
+      if (!next) continue;
+      this.save(next, contact);
+      changed++;
+    }
+    return changed;
+  }
+  /** Moves a resolved follow-up back to pending. */
+  reopen(contact: Contact, id: string) {
+    this.put(
+      {
+        ...contact,
+        followUps: contact.followUps.map((item) => {
+          if (item.id !== id || !item.resolved) return item;
+          const open = { ...item };
+          delete open.resolved;
+          return open;
+        }),
+      },
+      contact,
+    );
+  }
+  /** Deletes a follow-up outright, pending or resolved. */
+  remove(contact: Contact, id: string) {
+    this.put(
+      {
+        ...contact,
+        followUps: contact.followUps.filter((item) => item.id !== id),
+      },
+      contact,
+    );
   }
   resolve(contact: Contact, id: string) {
-    this.put({
-      ...contact,
-      followUps: contact.followUps.map((item) =>
-        item.id === id && !item.resolved
-          ? { ...item, resolved: this.today }
-          : item,
-      ),
-    });
+    this.put(
+      {
+        ...contact,
+        followUps: contact.followUps.map((item) =>
+          item.id === id && !item.resolved
+            ? { ...item, resolved: this.today }
+            : item,
+        ),
+      },
+      contact,
+    );
   }
 }
 
-export type ContactsStore = Pick<
-  MemoryContacts,
-  | "today"
-  | "folder"
-  | "interval"
-  | "list"
-  | "configure"
-  | "save"
-  | "source"
-  | "replaceSource"
-  | "log"
-  | "open"
-  | "resolve"
->;
+type Maybe<T> = T | Promise<T>;
+/**
+ * The contract the shell drives. Reads are synchronous against the store's
+ * current view; mutations may resolve asynchronously once the backing vault
+ * has accepted them, so callers await them before reporting success.
+ */
+export interface ContactsStore {
+  readonly today: string;
+  readonly folder: string;
+  readonly interval: number;
+  list(): Contact[];
+  source(path: string): string;
+  save(profile: Profile, existing?: Contact): Maybe<string>;
+  replaceSource(path: string, source: string, expected: string): Maybe<void>;
+  log(contact: Contact, interaction: Interaction): Maybe<void>;
+  open(
+    contact: Contact,
+    topic: string,
+    direction: Direction,
+    due?: string,
+  ): Maybe<void>;
+  edit(
+    contact: Contact,
+    id: string,
+    changes: Partial<Pick<FollowUp, "topic" | "direction" | "due">>,
+  ): Maybe<void>;
+  resolve(contact: Contact, id: string): Maybe<void>;
+  reopen(contact: Contact, id: string): Maybe<void>;
+  remove(contact: Contact, id: string): Maybe<void>;
+  file(contacts: Contact[], target: DropTarget): Maybe<number>;
+  /** Called when contacts change outside the shell's own mutations. */
+  subscribe?(listener: () => void): () => void;
+}

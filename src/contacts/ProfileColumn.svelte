@@ -4,11 +4,12 @@
   import { Button } from "@lapismd/design-core/shadcn/button";
   import {
     BookOpen,
+    ChevronRight,
     CodeXml,
     Eye,
     Star,
     Undo2,
-    UserRoundPen,
+    Pencil,
     X,
   } from "@lucide/svelte";
   import type {
@@ -17,11 +18,15 @@
   } from "./ContactMarkdownEditor.svelte";
   import "@lapismd/mira/styles.css";
   import Profile from "./Profile.svelte";
+  import type { FormKind } from "./ContactForm.svelte";
   import type { Contact, ContactsStore } from "./model";
 
   let {
+    people,
     contact,
-    editing,
+    activeForm,
+    markdownOpen = $bindable(),
+    onshowprofile,
     followOpen,
     onfollowclose,
     onfollowsave,
@@ -31,9 +36,14 @@
     onedit,
     onfollow,
     onclose,
+    onselect,
+    onrevealpath,
   }: {
+    people: Contact[];
     contact: Contact;
-    editing: boolean;
+    activeForm: Exclude<FormKind, "follow"> | null;
+    markdownOpen: boolean;
+    onshowprofile: () => void;
     followOpen: boolean;
     onfollowclose: () => void;
     onfollowsave: () => void;
@@ -43,7 +53,18 @@
     onedit: () => void;
     onfollow: () => void;
     onclose: () => void;
+    onselect: (path: string) => void;
+    /** Reveals a vault folder in the host's file explorer. */
+    onrevealpath?: (path: string) => void;
   } = $props();
+  // Folder crumbs then the file name, as lapis-notes builds view headers.
+  const pathParts = $derived(contact.path.split("/").filter(Boolean));
+  const folders = $derived(
+    pathParts.slice(0, -1).map((label, index) => ({
+      label,
+      path: pathParts.slice(0, index + 1).join("/"),
+    })),
+  );
 
   let draft = $state<{ initial: string; value: string; error: string } | null>(
     null,
@@ -52,30 +73,65 @@
   const switchLabel = $derived(
     editorMode === "live-preview" ? "Use Markdown source" : "Use live preview",
   );
-  let modeButton = $state<HTMLButtonElement | null>(null);
+  let detailsButton = $state<HTMLButtonElement | null>(null);
   const dirty = $derived(draft !== null && draft.value !== draft.initial);
+  const readingMarkdown = $derived(
+    markdownOpen && !!draft && !activeForm && !followOpen,
+  );
+  const detailsLabel = $derived(
+    activeForm === "edit" ? "Preview saved contact" : "Edit contact details",
+  );
   const modeLabel = $derived(
-    !draft
+    !readingMarkdown
       ? "Edit Markdown"
       : dirty
         ? "Save Markdown and preview"
         : "Preview contact",
   );
 
-  function toggleMarkdown() {
-    if (followOpen) {
-      onfollowclose();
-      if (draft) return;
+  // Failed vault writes leave the saved contact untouched; say so near the action.
+  let actionError = $state("");
+  async function apply(action: () => unknown) {
+    actionError = "";
+    try {
+      await action();
+      onchange();
+    } catch (e) {
+      actionError = e instanceof Error ? e.message : String(e);
     }
-    if (!draft) {
-      editorMode = "live-preview";
-      const source = store.source(contact.path);
-      draft = { initial: source, value: source, error: "" };
+  }
+
+  // Edits queue so each applies to the contact the previous one produced:
+  // a topic saved on blur and a direction chosen next must not clash.
+  let editTail: Promise<unknown> = Promise.resolve();
+  function editFollowUp(
+    id: string,
+    changes: Parameters<ContactsStore["edit"]>[2],
+  ) {
+    const run = editTail.then(async () => {
+      await tick();
+      await store.edit(contact, id, changes);
+      onchange();
+      await tick();
+    });
+    editTail = run.catch(() => undefined);
+    return run;
+  }
+
+  async function toggleMarkdown() {
+    if (!readingMarkdown || !draft) {
+      onshowprofile();
+      if (!draft || !dirty) {
+        editorMode = "live-preview";
+        const source = store.source(contact.path);
+        draft = { initial: source, value: source, error: "" };
+      }
+      markdownOpen = true;
       return;
     }
     try {
       if (dirty) {
-        store.replaceSource(contact.path, draft.value, draft.initial);
+        await store.replaceSource(contact.path, draft.value, draft.initial);
         onchange();
       }
     } catch (e) {
@@ -83,39 +139,34 @@
       return;
     }
     draft = null;
+    markdownOpen = false;
   }
 </script>
 
-{#if !editing || followOpen}
+{#if !activeForm || activeForm === "edit"}
   <ColumnCanvas.Header>
     <ColumnCanvas.Title title={contact.name} />
     <ColumnCanvas.HeaderActions>
-      {#if !draft && !editing}
+      {#if !readingMarkdown}
         <Button
           variant="ghost"
           size="icon-sm"
           aria-label="Favourite"
           title="Favourite"
           aria-pressed={contact.favourite}
-          onclick={() => {
-            store.save({ ...contact, favourite: !contact.favourite }, contact);
-            onchange();
-          }}
+          onclick={() =>
+            apply(() =>
+              store.save(
+                { ...contact, favourite: !contact.favourite },
+                contact,
+              ),
+            )}
           ><Star
             aria-hidden="true"
             fill={contact.favourite ? "currentColor" : "none"}
           /></Button
         >
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label="Edit contact details"
-          title="Edit contact details"
-          onclick={onedit}
-        >
-          <UserRoundPen aria-hidden="true" />
-        </Button>
-      {:else if dirty && !followOpen}
+      {:else if dirty}
         <Button
           variant="ghost"
           size="icon-sm"
@@ -123,14 +174,32 @@
           title="Discard Markdown changes"
           onclick={async () => {
             draft = null;
+            markdownOpen = false;
             await tick();
-            modeButton?.focus();
+            detailsButton?.focus();
           }}
         >
           <Undo2 aria-hidden="true" />
         </Button>
       {/if}
-      {#if draft && !followOpen}
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        bind:ref={detailsButton}
+        aria-label={detailsLabel}
+        title={detailsLabel}
+        onclick={() => {
+          if (activeForm === "edit") {
+            markdownOpen = false;
+            onshowprofile();
+          } else onedit();
+        }}
+      >
+        {#if activeForm === "edit"}<BookOpen
+            aria-hidden="true"
+          />{:else}<Pencil aria-hidden="true" />{/if}
+      </Button>
+      {#if readingMarkdown}
         <Button
           variant="ghost"
           size="icon-sm"
@@ -145,19 +214,21 @@
             />{:else}<Eye aria-hidden="true" />{/if}
         </Button>
       {/if}
-      {#if !editing}<Button
+      {#if readingMarkdown || activeForm === "edit"}
+        <!-- Raw Markdown is an editing tool: offer it from the edit screen. -->
+        <Button
           variant="ghost"
           size="icon-sm"
-          bind:ref={modeButton}
-          aria-label={followOpen ? "Edit Markdown" : modeLabel}
-          title={followOpen ? "Edit Markdown" : modeLabel}
+          aria-label={modeLabel}
+          title={modeLabel}
           onclick={toggleMarkdown}
         >
-          {#if draft && !followOpen}<BookOpen
+          {#if readingMarkdown}<BookOpen aria-hidden="true" />{:else}<Pencil
               aria-hidden="true"
-            />{:else}<CodeXml aria-hidden="true" />{/if}
+            />{/if}
         </Button>
-      {/if}<Button
+      {/if}
+      <Button
         variant="ghost"
         size="icon-sm"
         aria-label="Close profile"
@@ -168,11 +239,31 @@
       </Button>
     </ColumnCanvas.HeaderActions>
   </ColumnCanvas.Header>
+{/if}
+{#if !activeForm}
   <ColumnCanvas.Body>
     <div class="profile-content">
-      {#if draft && !followOpen}
+      {#if readingMarkdown && draft}
         <section class="raw-contact" aria-label="Contact Markdown editor">
-          <h2>{contact.path}</h2>
+          <h2 class="visually-hidden">Markdown source</h2>
+          <nav class="raw-contact-path" aria-label="File path">
+            <ol>
+              {#each folders as folder (folder.path)}
+                <li>
+                  <button
+                    type="button"
+                    title={`Reveal ${folder.path} in file explorer`}
+                    onclick={() => onrevealpath?.(folder.path)}
+                    >{folder.label}</button
+                  >
+                </li>
+                <li class="raw-contact-path-separator" aria-hidden="true">
+                  <ChevronRight />
+                </li>
+              {/each}
+              <li aria-current="page">{pathParts.at(-1)}</li>
+            </ol>
+          </nav>
           {#if draft.error}<p role="alert">{draft.error}</p>{/if}
           {#await import("./ContactMarkdownEditor.svelte") then module}
             <module.default
@@ -184,7 +275,12 @@
           {/await}
         </section>
       {:else}
+        {#if actionError}<p role="alert">
+            {actionError}
+          </p>{/if}
         <Profile
+          {people}
+          {onselect}
           {contact}
           {store}
           {followOpen}
@@ -197,10 +293,13 @@
             onfollowsave();
           }}
           follow={onfollow}
-          resolve={(id) => {
-            store.resolve(contact, id);
-            onchange();
-          }}
+          resolve={(id) =>
+            apply(() => store.resolve(contact, id))}
+          edit={editFollowUp}
+          reopen={(id) =>
+            apply(() => store.reopen(contact, id))}
+          remove={(id) =>
+            apply(() => store.remove(contact, id))}
         />
       {/if}
     </div>

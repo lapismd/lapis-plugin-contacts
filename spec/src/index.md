@@ -1,6 +1,6 @@
 # Contacts
 
-Requirements 001–013 cover the standalone scaffold and in-memory review. Requirements 014–018 cover the installed plugin and are pending implementation. Start runtime wiring after frontend approval. See the [implementation handoff](implementation-handoff.md) for the first test and the [verification matrix](verification.md) for current evidence.
+Requirements 001–013 and 019–022 cover the standalone scaffold and in-memory review. Requirements 014–017 cover the vault-backed installed plugin and are implemented in `src/lib`; 018 covers packaging (built, consumer install pending) and 023 Google sync. See the [implementation handoff](implementation-handoff.md) for the first test and the [verification matrix](verification.md) for current evidence.
 
 ## LPC-REQ-001 — Standalone preview
 
@@ -10,6 +10,7 @@ Requirements 001–013 cover the standalone scaffold and in-memory review. Requi
 
 - Importing the runtime exposes the plugin class and its stable `contacts` ID.
 - Preview fixtures and presentation dependencies stay outside the runtime entry point.
+- The package is validated against registry Design Core 0.14 and API 0.7 with no local links, and its API peer range admits both 0.6 and 0.7.
 
 ## LPC-REQ-002 — Contact documents
 
@@ -63,7 +64,7 @@ Requirements 001–013 cover the standalone scaffold and in-memory review. Requi
 
 - Users can search and filter the directory, open a profile column, and inspect activity in the full-height right sidebar attached to the main toolbar outline.
 - Closing a profile restores the directory selection context and keyboard focus.
-- Contact editing, logging, follow-ups and settings operate on per-preview memory that resets on reload.
+- Contact editing, logging and follow-ups operate on per-preview memory that resets on reload.
 - Directory and profile scrollbars sit at their column borders while the contents retain their insets.
 
 ## LPC-REQ-007 — Profile header
@@ -73,7 +74,7 @@ Requirements 001–013 cover the standalone scaffold and in-memory review. Requi
 ### Acceptance details
 
 - The column title follows the selected contact’s name, with the profile name and subtitle beside the avatar and group tags below.
-- The header provides labelled icons for favourite, contact details, Markdown mode and closing the profile.
+- The preview and detail form share icon controls for favourite, switching views and closing the profile, and switching views preserves the detail draft until Save or Cancel.
 - The source-code icon opens live Markdown editing and the open book returns to the profile after saving valid edits.
 - Discarding a draft returns to the profile without changing the stored file.
 
@@ -83,10 +84,10 @@ Requirements 001–013 cover the standalone scaffold and in-memory review. Requi
 
 ### Acceptance details
 
-- The page toolbar offers New contact while the directory column header displays the active list name and people count.
+- The page toolbar offers New contact, and the directory header vertically centers the list name on the left and the people count on the right, followed by a filter-and-sort control.
 - Email and telephone links retain the surrounding text style at rest and on hover.
 - Read-only Markdown notes use the full profile content width and its background, with zero bottom padding.
-- Activity follow-up rows have rounded hover highlights with a gap on each side of the separator.
+- Activity follow-up rows have inset rounded hover highlights, and timeline icons retain their square size as the rail narrows, while group tags take distinct theme tones for up to four groups.
 
 ## LPC-REQ-009 — Inline forms and optional contact details
 
@@ -94,9 +95,9 @@ Requirements 001–013 cover the standalone scaffold and in-memory review. Requi
 
 ### Acceptance details
 
-- Create, edit, log and settings forms occupy the detail column until the user saves, cancels or navigates away.
-- The CV form’s field rows and type chooser support adding, editing, reordering and removing labelled email addresses, phone numbers and HTTP(S) websites.
-- Saving writes ordered `emails`, `phones` and `urls` lists for the populated methods.
+- Create, edit and log forms keep Save and Cancel in a fixed column footer while their fields scroll.
+- The CV form’s field rows and icon-labelled type chooser support adding, editing, reordering and removing labelled email addresses, phone numbers and HTTP(S) websites.
+- Saving writes ordered `emailAddresses`, `phoneNumbers` and `urls` lists for the populated methods.
 - Cancel restores the previous view and its stored values.
 
 ## LPC-REQ-010 — Directory search control
@@ -124,8 +125,8 @@ Requirements 001–013 cover the standalone scaffold and in-memory review. Requi
 
 ### Acceptance details
 
-- Editing starts in live preview and offers a true source mode.
-- Mode changes retain the document draft and its undo history.
+- Editing starts in live preview and switching to or from true source mode retains the draft and its undo history.
+- Both modes use inline fold controls and place block handles beside the line numbers when the document has no diagnostics.
 - The editor receives the contact path and Contacts surface context in both modes.
 - Both modes fill the column width with zero editor padding and no focus outline.
 
@@ -169,7 +170,7 @@ Requirements 001–013 cover the standalone scaffold and in-memory review. Requi
 ### Acceptance details
 
 - A fresh installation uses `/contacts` and a seven-calendar-day reply interval.
-- The settings form persists valid folder and interval changes through the owning plugin.
+- The folder, reply interval, default list, sort order and activity-sidebar visibility are plugin settings, declared once as a declarative settings definition that renders in both the plugin settings tab and the workspace Settings view; the folder field offers vault-folder suggestions, the owning plugin persists valid changes and a rejected change shows as that field's error, and the Contacts view has no settings form of its own.
 - Changing the default interval preserves the due dates of existing follow-ups.
 - Advancing the local date refreshes last-contact and overdue labels when the directory is open or resumed.
 
@@ -192,4 +193,91 @@ Requirements 001–013 cover the standalone scaffold and in-memory review. Requi
 
 - The packed artifact includes the runtime view, styles and resolvable runtime dependencies.
 - The first-party external manifest retains the `contacts` ID and defaults to disabled.
+- Registry source metadata supplies matching 256 × 256 transparent address-book icons for light and dark themes.
 - A clean consumer can install the package, enable it, open Contacts and reopen a saved contact after restart.
+
+## LPC-REQ-019 — Extended contact profiles
+
+**Requirement.** The form MUST support optional repeatable contact details, addresses, significant dates and related people.
+
+### Acceptance details
+
+- Optional sections use evenly spaced CV disclosure headings with dividers and inline Add actions aligned to the right at desktop widths, including when empty.
+- The CV disclosure preserves draft contact details when collapsed and the chooser supports labelled custom text.
+- Addresses accept optional start and end dates, and significant dates pair a label with a calendar date.
+- The related-person picker searches existing contacts, excluding the current person and already selected contacts.
+
+## LPC-REQ-020 — Native tags and contact schema
+
+**Requirement.** The form MUST support native Lapis frontmatter tags and provide a machine-readable contact schema.
+
+### Acceptance details
+
+- A chip selector before Name suggests tags from the owning Lapis metadata index, including tags from other notes.
+- Creating or selecting tags writes the native frontmatter tags list independently of contact groups.
+- The package ships a JSON Schema covering contact frontmatter and the editor’s Markdown body.
+- The schema accepts existing fixtures and newly saved contacts.
+
+## LPC-REQ-021 — Google contact fields and identity
+
+**Requirement.** Contact Markdown MUST support Google People fields alongside Lapis-owned history and keep a permanent resource name.
+
+### Acceptance details
+
+- Contact identity persists as a generated `contacts/<UUID>` for local and legacy files or as the original `people/…` for imported People records.
+- The form and profile support structured names, typed contact methods, organisations with departments, structured addresses, birthdays with optional years, and custom key/value pairs.
+- Related-person selection stores the permanent resource name and resolves existing vault-path references.
+- Form saves merge independent changes to Google and Lapis fields and report competing edits without overwriting the saved contact.
+
+## LPC-REQ-022 — Contact avatars
+
+**Requirement.** Contact creation and editing MUST use the Design Core AvatarPicker.
+
+### Acceptance details
+
+- Users can choose an image, image URL or emoji, choose its backing colour, or remove the selected image.
+- Saving the selected avatar in `photos` updates the directory, recently viewed list and profile with initials as the fallback.
+- Cancel discards the avatar draft and retains the saved profile.
+
+## LPC-REQ-023 — Google synchronization
+
+**Requirement.** A future Google sync adapter MUST reconcile People fields by remote identity while preserving Lapis-owned fields and contact history.
+
+### Acceptance details
+
+- Updates use the linked account, remote resource name and CONTACT source etag to detect conflicts.
+- Field masks preserve omitted data and unedited sources during partial reads and writes.
+- Repeated imports and updates preserve the local ID, related-person references, interactions, follow-ups, tags, groups, notes and address date ranges.
+- Photo upload, group membership, deletion, initial and incremental sync require adapter acceptance against the People API.
+
+## LPC-REQ-024 — Workspace shell review
+
+**Requirement.** The package Storybook MUST show Contacts inside the complete Lapis workspace shell, loaded through the plugin's public entry point.
+
+### Acceptance details
+
+- `Plugins/Contacts/Shell` boots a real Lapis App over an in-memory vault, enables `ContactsPlugin` as a first-party external plugin and renders the workspace shell with Explorer, tabs and the registered Contacts view.
+- Opening a profile and changing a favourite writes the contact's Markdown file in that vault and preserves untouched frontmatter and notes.
+- Files created or deleted in the vault appear in and leave the directory without reloading.
+- Disabling and re-enabling the plugin leaves exactly one open command, and the embedded directory adds no second main landmark.
+
+## LPC-REQ-025 — Registry screenshots
+
+**Requirement.** The registry listing MUST use committed screenshots generated from package-owned stories of the full workspace shell.
+
+### Acceptance details
+
+- `registry.json` names a banner, an overview and gallery cards, each with alt text and a fixed `Plugins/Contacts/Registry Screenshots` story ID.
+- Each story renders Contacts in the Lapis workspace shell with fictional review data and the fixed review date.
+- `pnpm registry:media:capture` writes preview, full, light and dark WebP files under `registry-assets/`, and `pnpm registry:media:check` fails when any committed file is stale.
+- Capturing never changes Visual Delta baselines.
+
+## LPC-REQ-026 — Storybook specification
+
+**Requirement.** The package Storybook MUST publish this specification beside the stories and MUST NOT run visual baseline comparison.
+
+### Acceptance details
+
+- The Docs addon renders the specification, verification matrix and implementation handoff under `Specification`.
+- Tag and group chip fields in the contact form fill the field column, aligned with the other inputs.
+- The Visual Delta addon runs read-only for registry capture only; no CI lane compares or writes baselines.

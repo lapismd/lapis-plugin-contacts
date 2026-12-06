@@ -1,0 +1,615 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Lapis contact (Google People Person fields)",
+  "description": "Contact Markdown frontmatter. The Person fields follow the Google People API. A local contact receives a permanent contacts/<UUID> identity. Lapis keeps its Markdown body, tags, groups and contact history in the vault.",
+  "type": "object",
+  "required": ["resourceName"],
+  "properties": {
+    "resourceName": {
+      "type": "string",
+      "pattern": "^(contacts|people)/[^/\\s]+$",
+      "description": "Immutable contact ID. Locally generated IDs use contacts/<UUID>. Imported Google resources retain people/<ID>."
+    },
+    "etag": {
+      "type": "string"
+    },
+    "names": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/personName"
+      }
+    },
+    "emailAddresses": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/emailAddress"
+      }
+    },
+    "phoneNumbers": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/googleMethod"
+      }
+    },
+    "organizations": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/organization"
+      }
+    },
+    "birthdays": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/birthday"
+      }
+    },
+    "photos": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/photo"
+      }
+    },
+    "userDefined": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/userDefined"
+      }
+    },
+    "tags": {
+      "description": "The form writes a YAML list of Lapis tag names. Existing delimited strings are accepted.",
+      "oneOf": [
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/text"
+          }
+        },
+        {
+          "type": "string"
+        }
+      ]
+    },
+    "name": {
+      "$ref": "#/definitions/text"
+    },
+    "role": {
+      "type": "string"
+    },
+    "organisation": {
+      "type": "string"
+    },
+    "groups": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/text"
+      },
+      "uniqueItems": true
+    },
+    "favourite": {
+      "type": "boolean"
+    },
+    "emails": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/method"
+      }
+    },
+    "phones": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/method"
+      }
+    },
+    "urls": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/website"
+      },
+      "description": "HTTP(S) URLs use the Google type/value pair. The editor also reads legacy labels."
+    },
+    "customFields": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/customField"
+      }
+    },
+    "addresses": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/address"
+      }
+    },
+    "significantDates": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/significantDate"
+      }
+    },
+    "relatedPeople": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^(?:(?:people|contacts)/[^/\\s]+|(?!(?:.*/)?\\.{1,2}/)(?!/)[^\\\\]+\\.md)$",
+        "description": "Stable contact resource name, or an existing vault-relative Markdown path."
+      },
+      "uniqueItems": true
+    },
+    "interactions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/interaction"
+      }
+    },
+    "followUps": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/followUp"
+      }
+    },
+    "email": {
+      "type": "string",
+      "description": "Legacy scalar email."
+    },
+    "phone": {
+      "type": "string",
+      "description": "Legacy scalar phone."
+    },
+    "avatarBackground": {
+      "type": "string",
+      "pattern": "^#[a-fA-F0-9]{6}$"
+    },
+    "google": {
+      "type": "object",
+      "description": "Binding for a locally created contact linked to Google. Its local resourceName remains permanent.",
+      "properties": {
+        "resourceName": {
+          "type": "string",
+          "pattern": "^people/[^/\\s]+$"
+        }
+      },
+      "required": ["resourceName"]
+    },
+    "metadata": {
+      "type": "object",
+      "description": "Google PersonMetadata is retained, including source identifiers and source etags.",
+      "properties": {
+        "sources": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "etag": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "additionalProperties": true,
+  "definitions": {
+    "text": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "day": {
+      "type": "string",
+      "format": "date",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "method": {
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "value": {
+          "$ref": "#/definitions/text"
+        },
+        "type": {
+          "type": "string"
+        }
+      },
+      "required": ["value"]
+    },
+    "website": {
+      "allOf": [
+        {
+          "$ref": "#/definitions/method"
+        },
+        {
+          "properties": {
+            "value": {
+              "type": "string",
+              "format": "uri",
+              "pattern": "^[Hh][Tt][Tt][Pp][Ss]?://"
+            }
+          }
+        }
+      ]
+    },
+    "customField": {
+      "type": "object",
+      "properties": {
+        "label": {
+          "$ref": "#/definitions/text"
+        },
+        "value": {
+          "$ref": "#/definitions/text"
+        }
+      },
+      "required": ["label", "value"]
+    },
+    "address": {
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "address": {
+          "$ref": "#/definitions/text"
+        },
+        "start": {
+          "$ref": "#/definitions/day"
+        },
+        "end": {
+          "$ref": "#/definitions/day"
+        },
+        "type": {
+          "type": "string"
+        },
+        "formattedValue": {
+          "type": "string"
+        },
+        "streetAddress": {
+          "type": "string"
+        },
+        "extendedAddress": {
+          "type": "string"
+        },
+        "poBox": {
+          "type": "string"
+        },
+        "city": {
+          "type": "string"
+        },
+        "region": {
+          "type": "string"
+        },
+        "postalCode": {
+          "type": "string"
+        },
+        "country": {
+          "type": "string"
+        },
+        "countryCode": {
+          "type": "string"
+        }
+      },
+      "anyOf": [
+        {
+          "required": ["address"],
+          "properties": {
+            "address": {
+              "$ref": "#/definitions/text"
+            }
+          }
+        },
+        {
+          "required": ["formattedValue"],
+          "properties": {
+            "formattedValue": {
+              "$ref": "#/definitions/text"
+            }
+          }
+        },
+        {
+          "required": ["streetAddress"],
+          "properties": {
+            "streetAddress": {
+              "$ref": "#/definitions/text"
+            }
+          }
+        },
+        {
+          "required": ["extendedAddress"],
+          "properties": {
+            "extendedAddress": {
+              "$ref": "#/definitions/text"
+            }
+          }
+        },
+        {
+          "required": ["poBox"],
+          "properties": {
+            "poBox": {
+              "$ref": "#/definitions/text"
+            }
+          }
+        },
+        {
+          "required": ["city"],
+          "properties": {
+            "city": {
+              "$ref": "#/definitions/text"
+            }
+          }
+        },
+        {
+          "required": ["region"],
+          "properties": {
+            "region": {
+              "$ref": "#/definitions/text"
+            }
+          }
+        },
+        {
+          "required": ["postalCode"],
+          "properties": {
+            "postalCode": {
+              "$ref": "#/definitions/text"
+            }
+          }
+        },
+        {
+          "required": ["country"],
+          "properties": {
+            "country": {
+              "$ref": "#/definitions/text"
+            }
+          }
+        },
+        {
+          "required": ["countryCode"],
+          "properties": {
+            "countryCode": {
+              "$ref": "#/definitions/text"
+            }
+          }
+        }
+      ]
+    },
+    "significantDate": {
+      "type": "object",
+      "properties": {
+        "label": {
+          "$ref": "#/definitions/text"
+        },
+        "date": {
+          "$ref": "#/definitions/day"
+        }
+      },
+      "required": ["label", "date"]
+    },
+    "interaction": {
+      "type": "object",
+      "properties": {
+        "date": {
+          "$ref": "#/definitions/day"
+        },
+        "channel": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        }
+      },
+      "required": ["date", "channel", "note"]
+    },
+    "followUp": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/definitions/text"
+        },
+        "topic": {
+          "$ref": "#/definitions/text"
+        },
+        "direction": {
+          "enum": ["mine", "theirs"]
+        },
+        "opened": {
+          "$ref": "#/definitions/day"
+        },
+        "due": {
+          "$ref": "#/definitions/day"
+        },
+        "resolved": {
+          "$ref": "#/definitions/day"
+        }
+      },
+      "required": ["id", "topic", "direction", "opened", "due"]
+    },
+    "form": {
+      "title": "Contact form values",
+      "description": "A new draft can be validated before the store assigns its stable ID. The form uses labels for contact methods and keeps the Markdown body in notes.",
+      "type": "object",
+      "required": ["name"],
+      "properties": {
+        "names": {
+          "$ref": "#/properties/names"
+        },
+        "organizations": {
+          "$ref": "#/properties/organizations"
+        },
+        "birthdays": {
+          "$ref": "#/properties/birthdays"
+        },
+        "photos": {
+          "$ref": "#/properties/photos"
+        },
+        "tags": {
+          "$ref": "#/properties/tags"
+        },
+        "name": {
+          "$ref": "#/properties/name"
+        },
+        "groups": {
+          "$ref": "#/properties/groups"
+        },
+        "favourite": {
+          "$ref": "#/properties/favourite"
+        },
+        "emails": {
+          "$ref": "#/properties/emails"
+        },
+        "phones": {
+          "$ref": "#/properties/phones"
+        },
+        "urls": {
+          "$ref": "#/properties/urls"
+        },
+        "customFields": {
+          "$ref": "#/properties/customFields"
+        },
+        "addresses": {
+          "$ref": "#/properties/addresses"
+        },
+        "significantDates": {
+          "$ref": "#/properties/significantDates"
+        },
+        "relatedPeople": {
+          "$ref": "#/properties/relatedPeople"
+        },
+        "avatarBackground": {
+          "$ref": "#/properties/avatarBackground"
+        },
+        "notes": {
+          "type": "string",
+          "contentMediaType": "text/markdown"
+        }
+      }
+    },
+    "personName": {
+      "type": "object",
+      "properties": {
+        "givenName": {
+          "type": "string"
+        },
+        "middleName": {
+          "type": "string"
+        },
+        "familyName": {
+          "type": "string"
+        },
+        "displayName": {
+          "type": "string"
+        },
+        "unstructuredName": {
+          "type": "string"
+        }
+      }
+    },
+    "organization": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "department": {
+          "type": "string"
+        }
+      }
+    },
+    "googleMethod": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "$ref": "#/definitions/text"
+        },
+        "type": {
+          "type": "string"
+        }
+      },
+      "required": ["value"]
+    },
+    "emailAddress": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "type": "string",
+          "format": "email"
+        },
+        "type": {
+          "type": "string"
+        }
+      },
+      "required": ["value"]
+    },
+    "userDefined": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "$ref": "#/definitions/text"
+        },
+        "value": {
+          "$ref": "#/definitions/text"
+        }
+      },
+      "required": ["key", "value"]
+    },
+    "dateParts": {
+      "type": "object",
+      "properties": {
+        "year": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9999
+        },
+        "month": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 12
+        },
+        "day": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 31
+        }
+      }
+    },
+    "birthday": {
+      "type": "object",
+      "properties": {
+        "date": {
+          "$ref": "#/definitions/dateParts"
+        },
+        "text": {
+          "$ref": "#/definitions/text"
+        }
+      },
+      "anyOf": [
+        {
+          "required": ["date"]
+        },
+        {
+          "required": ["text"]
+        }
+      ]
+    },
+    "photo": {
+      "type": "object",
+      "properties": {
+        "url": {
+          "type": "string",
+          "pattern": "^(https?://|data:image/(png|jpeg|gif|webp);base64,|data:image/svg\\+xml,)",
+          "format": "uri"
+        },
+        "default": {
+          "type": "boolean"
+        }
+      },
+      "required": ["url"]
+    }
+  }
+}

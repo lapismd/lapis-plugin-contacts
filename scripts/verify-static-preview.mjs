@@ -103,7 +103,12 @@ try {
     await link.hover();
     assert.deepEqual(await link.evaluate(textStyle), original);
   }
-  await p.getByRole("button", { name: "Edit Markdown" }).click();
+  // Markdown editing lives behind the contact details form.
+  const openMarkdownEditor = async () => {
+    await p.getByRole("button", { name: "Edit contact details" }).click();
+    await p.getByRole("button", { name: "Edit Markdown" }).click();
+  };
+  await openMarkdownEditor();
   const raw = p.getByRole("region", { name: "Contact Markdown editor" }),
     editor = raw.getByRole("textbox");
   await p.getByRole("button", { name: "Use Markdown source" }).click();
@@ -112,7 +117,7 @@ try {
   await raw.getByRole("alert").waitFor();
   await p.getByRole("button", { name: "Discard Markdown changes" }).click();
   await p.getByRole("heading", { name: "Amara Okafor" }).waitFor();
-  await p.getByRole("button", { name: "Edit Markdown" }).click();
+  await openMarkdownEditor();
   await p.getByRole("button", { name: "Use Markdown source" }).click();
   await editor.fill(
     "---\nname: Rowan Lee\ngroups: [Studio]\n---\n**New notes**",
@@ -132,7 +137,7 @@ try {
   await p.getByRole("button", { name: "Open activity sidebar" }).click();
   await p.getByRole("button", { name: "Log contact" }).waitFor();
   await p.keyboard.press("Escape");
-  await p.getByRole("button", { name: "Edit Markdown" }).waitFor();
+  await p.getByRole("button", { name: "Edit contact details" }).waitFor();
   await p.getByRole("button", { name: "Open activity sidebar" }).click();
   await p
     .getByRole("complementary", { name: "Activity sidebar" })
@@ -140,9 +145,9 @@ try {
     .click();
   const follow = p.getByRole("form", { name: "Add follow-up" });
   const due = follow.getByRole("button", { name: /^Due date:/ });
-  const calendar = p.getByRole("dialog", { name: "Choose due date" });
+  const calendar = p.getByLabel("Choose date");
   await due.click();
-  await calendar.getByRole("button", { name: "Tomorrow" }).click();
+  await calendar.getByRole("button", { name: "Today" }).click();
   await due.click();
   await calendar
     .locator('[data-calendar-day][data-value="2026-12-09"]')
@@ -156,7 +161,7 @@ try {
   await mobileReply
     .getByRole("button", { name: "Resolve Mobile follow-up" })
     .waitFor();
-  await p.getByRole("button", { name: "Edit Markdown" }).waitFor();
+  await p.getByRole("button", { name: "Edit contact details" }).waitFor();
   assert.deepEqual(errors, []);
   console.log(
     `Verified scrollbar insets (directory ${scrollbarInset}px, profile ${profileInset}px), rounded follow-ups, contact links, titles, group selection, scroll restoration, invalid raw draft, cancel, save, reload reset, compact picker and mobile activity.`,

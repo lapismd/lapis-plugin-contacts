@@ -1,13 +1,20 @@
 <script module lang="ts">
-  import type { App } from "@lapis-notes/api";
-  export type ContactEditorMode = "live-preview" | "source";
-  export type MarkdownSession = { app: App; dispose: () => Promise<void> };
-  export type OpenMarkdownSession = () => Promise<MarkdownSession>;
+  import type {
+    ContactEditorMode,
+    MarkdownSession,
+    OpenMarkdownSession,
+  } from "./markdown-session-types";
+  export type {
+    ContactEditorMode,
+    MarkdownSession,
+    OpenMarkdownSession,
+  } from "./markdown-session-types";
 </script>
 
 <script lang="ts">
   import { onMount, untrack } from "svelte";
   import { Editor } from "@lapis-notes/api";
+  import { diagnosticCount } from "@lapis-notes/api/editor";
   import { Prec } from "@codemirror/state";
   import { EditorView } from "@codemirror/view";
   let {
@@ -29,6 +36,11 @@
   const updateDraft = EditorView.updateListener.of((update) => {
     if (update.docChanged) value = update.state.doc.toString();
   });
+  const diagnosticLayout = EditorView.editorAttributes.of((view) =>
+    diagnosticCount(view.state) === 0
+      ? { class: "contact-editor-no-diagnostics" }
+      : null,
+  );
   const focusStyle = EditorView.theme({
     "&.cm-focused, .cm-content:focus, .cm-scroller:focus": {
       outline: "none",
@@ -94,6 +106,7 @@
       buffer.updateExtensions([
         ...extensions,
         updateDraft,
+        diagnosticLayout,
         focusStyle,
         Prec.highest(
           EditorView.contentAttributes.of({
@@ -109,7 +122,8 @@
 </script>
 
 <div
-  class="contact-markdown-editor"
+  class="contact-markdown-editor markdown-editor-surface"
+  data-ui-component="editor"
   data-mira-theme="obsidian contacts"
   bind:this={host}
 ></div>
