@@ -1,10 +1,14 @@
-import { blankProfile, writeContact } from "../../contacts/model";
+import { blankProfile, readContact, writeContact } from "../../contacts/model";
 import {
   applyProjection,
   personProjection,
   type GooglePerson,
 } from "./google-person";
-import { listConnections, type PeopleTransport } from "./people-client";
+import {
+  listConnections,
+  listContactGroups,
+  type PeopleTransport,
+} from "./people-client";
 import { matchContact, reconcile } from "./reconcile";
 
 /** The vault, as the importer sees it. */
@@ -45,6 +49,31 @@ export interface ImportResult {
   outcomes: ImportOutcome[];
   state: ImportState;
   fullResync: boolean;
+}
+
+/** Group names Google files a person under, from the user's own groups. */
+export function groupNames(
+  person: GooglePerson,
+  groups: ReadonlyMap<string, string>,
+) {
+  return (person.memberships ?? []).flatMap((membership) => {
+    const name = groups.get(
+      membership.contactGroupMembership?.contactGroupResourceName ?? "",
+    );
+    return name ? [name] : [];
+  });
+}
+
+/** Add missing group names to a contact; Lapis groups are never removed. */
+export function withGroups(path: string, source: string, names: string[]) {
+  if (!names.length) return source;
+  const contact = readContact(path, source);
+  const missing = names.filter((name) => !contact.groups.includes(name));
+  if (!missing.length) return source;
+  return writeContact({
+    ...contact,
+    groups: [...contact.groups, ...new Set(missing)],
+  });
 }
 
 const slug = (text: string) =>
@@ -101,6 +130,9 @@ export async function importContacts(options: {
     syncToken: options.state.syncToken,
     sleep: options.sleep,
   });
+  const groups = listed.people.some((p) => p.memberships?.length)
+    ? await listContactGroups(transport, { sleep: options.sleep })
+    : new Map<string, string>();
   const snapshots = { ...options.state.snapshots };
   const outcomes: ImportOutcome[] = [];
   for (const person of listed.people) {
@@ -117,7 +149,11 @@ export async function importContacts(options: {
       if (person.metadata?.deleted) continue;
       const path = await files.create(
         folder.replace(/\/$/, "") + "/" + slug(displayName(person)) + ".md",
-        contactFromPerson(person, account),
+        withGroups(
+          "new.md",
+          contactFromPerson(person, account),
+          groupNames(person, groups),
+        ),
       );
       snapshots[path] = personProjection(person, "");
       outcomes.push({ kind: "created", person: person.resourceName, path });
@@ -148,8 +184,13 @@ export async function importContacts(options: {
         remote: person,
       });
     } else {
-      if (result.kind === "merged")
-        await files.write(match.path, result.source, local.source);
+      const source = withGroups(
+        match.path,
+        result.kind === "merged" ? result.source : local.source,
+        groupNames(person, groups),
+      );
+      if (source !== local.source)
+        await files.write(match.path, source, local.source);
       snapshots[match.path] = result.snapshot;
       outcomes.push({
         kind: result.kind,

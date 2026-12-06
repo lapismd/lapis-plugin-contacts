@@ -18,6 +18,9 @@ export interface GooglePerson {
   urls?: unknown[];
   userDefined?: unknown[];
   addresses?: unknown[];
+  memberships?: {
+    contactGroupMembership?: { contactGroupResourceName?: string };
+  }[];
 }
 
 /**

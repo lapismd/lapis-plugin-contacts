@@ -303,6 +303,16 @@ Requirements 001–013 and 019–022 cover the standalone scaffold and in-memory
 - An import is followed by an update of each linked contact whose Google fields differ from the last import, sending only the changed fields with the imported etag.
 - When Google rejects the etag the contact is reported as stale, left unchanged locally and reconciled by the next import; contacts waiting for conflict review are not sent.
 
+## LPC-REQ-032 — Google photos and groups on import
+
+**Requirement.** Contacts MUST show a linked contact's Google photo and file it under the Lapis groups named like its Google contact groups, on import only.
+
+### Acceptance details
+
+- The imported photo is the person's own Google photo; Google's default silhouette is not shown.
+- An import adds a Lapis group for each of the person's own Google contact groups and never removes or renames a Lapis group; system groups such as My Contacts are ignored.
+- Neither photos nor groups are written back to Google.
+
 ## LPC-REQ-024 — Workspace shell review
 
 **Requirement.** The package Storybook MUST show Contacts inside the complete Lapis workspace shell, loaded through the plugin's public entry point.
