@@ -88,6 +88,8 @@ export function createContactsSettingsDefinition(
               { id: "weeks", label: "weeks", numerator: 7 },
             ],
             preferredUnit: "days",
+            slider: true,
+            sliderMax: 90,
           },
         },
         {
