@@ -1,0 +1,135 @@
+import type { GooglePerson } from "./google-person";
+
+/** One authenticated request to the People API; the host attaches the token. */
+export type PeopleTransport = (
+  url: string,
+  init?: { method?: "GET"; headers?: Record<string, string> },
+) => Promise<{ status: number; headers: Record<string, string>; body: string }>;
+
+export const PEOPLE_ORIGIN = "https://people.googleapis.com";
+export const PERSON_FIELDS = [
+  "names",
+  "organizations",
+  "birthdays",
+  "photos",
+  "emailAddresses",
+  "phoneNumbers",
+  "urls",
+  "userDefined",
+  "addresses",
+  "metadata",
+] as const;
+
+export class PeopleApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+    /** Google's `error.status`, such as `FAILED_PRECONDITION`. */
+    readonly code?: string,
+  ) {
+    super(message);
+    this.name = "PeopleApiError";
+  }
+}
+
+export interface ListOptions {
+  /** A token from a previous full import; omit for a full import. */
+  syncToken?: string;
+  pageSize?: number;
+  /** Test seam: waits between retries. */
+  sleep?: (ms: number) => Promise<void>;
+  /** Retries for 429 and 5xx; default 3. */
+  retries?: number;
+}
+
+export interface ListResult {
+  people: GooglePerson[];
+  /** Pass this next time for an incremental import. */
+  nextSyncToken?: string;
+  /** The stored token expired; this result is a full import instead. */
+  fullResync: boolean;
+}
+
+const wait = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
+
+async function request(
+  transport: PeopleTransport,
+  url: string,
+  options: Pick<ListOptions, "sleep" | "retries">,
+) {
+  const sleep = options.sleep ?? wait;
+  const retries = options.retries ?? 3;
+  for (let attempt = 0; ; attempt++) {
+    const response = await transport(url, { method: "GET" });
+    if (response.status >= 200 && response.status < 300)
+      return JSON.parse(response.body || "{}") as Record<string, unknown>;
+    const retryable = response.status === 429 || response.status >= 500;
+    if (retryable && attempt < retries) {
+      const after = Number(response.headers["retry-after"]);
+      await sleep(
+        Number.isFinite(after) && after > 0
+          ? Math.min(after * 1000, 60_000)
+          : Math.min(500 * 2 ** attempt, 8_000),
+      );
+      continue;
+    }
+    let code: string | undefined;
+    let message = "People API request failed (" + response.status + ")";
+    try {
+      const error = (
+        JSON.parse(response.body) as { error?: Record<string, string> }
+      ).error;
+      code = error?.status;
+      if (error?.message) message = error.message;
+    } catch {
+      // The body is not JSON; keep the generic message.
+    }
+    throw new PeopleApiError(message, response.status, code);
+  }
+}
+
+/** Every connection, following pages; an expired sync token falls back to a full import. */
+export async function listConnections(
+  transport: PeopleTransport,
+  options: ListOptions = {},
+): Promise<ListResult> {
+  const run = async (syncToken: string | undefined) => {
+    const people: GooglePerson[] = [];
+    let pageToken: string | undefined;
+    let nextSyncToken: string | undefined;
+    do {
+      const query = new URLSearchParams({
+        personFields: PERSON_FIELDS.join(","),
+        pageSize: String(options.pageSize ?? 200),
+        requestSyncToken: "true",
+        ...(syncToken ? { syncToken } : {}),
+        ...(pageToken ? { pageToken } : {}),
+      });
+      const page = await request(
+        transport,
+        PEOPLE_ORIGIN + "/v1/people/me/connections?" + query,
+        options,
+      );
+      people.push(...((page.connections as GooglePerson[] | undefined) ?? []));
+      pageToken = (page.nextPageToken as string | undefined) || undefined;
+      nextSyncToken =
+        (page.nextSyncToken as string | undefined) || nextSyncToken;
+    } while (pageToken);
+    return { people, nextSyncToken };
+  };
+  try {
+    return {
+      ...(await run(options.syncToken)),
+      fullResync: !options.syncToken,
+    };
+  } catch (error) {
+    if (
+      options.syncToken &&
+      error instanceof PeopleApiError &&
+      error.status === 400 &&
+      error.code === "FAILED_PRECONDITION"
+    )
+      return { ...(await run(undefined)), fullResync: true };
+    throw error;
+  }
+}
