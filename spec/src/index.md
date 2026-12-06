@@ -250,6 +250,17 @@ Requirements 001–013 and 019–022 cover the standalone scaffold and in-memory
 - Repeated imports and updates preserve the local ID, related-person references, interactions, follow-ups, tags, groups, notes and address date ranges.
 - Photo upload, group membership, deletion, initial and incremental sync require adapter acceptance against the People API.
 
+## LPC-REQ-027 — Google reconciliation
+
+**Requirement.** Contacts MUST reconcile a linked Google Person by merging only the Google-owned fields three ways against the last import, so Lapis-owned data cannot conflict or be lost.
+
+### Acceptance details
+
+- A contact links to a Person through `google.resourceName` and `google.account` while its local `resourceName` stays permanent.
+- Google-owned fields are names, organizations, birthdays, photos, email addresses, phone numbers, URLs, custom fields and addresses; interactions, follow-ups, tags, groups, favourite, notes and related people are never merged.
+- Non-overlapping edits merge automatically, a repeated import reports no change, and edits to the same lines return local, base and remote text for the three-way merge editor with the resolved text validated before it is written.
+- A Person field outside the read mask keeps its local value, address date ranges stay on their entry when the remote address changes, a deleted Person is reported without touching the file, and a shared email address never links without a decision.
+
 ## LPC-REQ-024 — Workspace shell review
 
 **Requirement.** The package Storybook MUST show Contacts inside the complete Lapis workspace shell, loaded through the plugin's public entry point.

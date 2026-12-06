@@ -165,6 +165,10 @@
         "resourceName": {
           "type": "string",
           "pattern": "^people/[^/\\s]+$"
+        },
+        "account": {
+          "type": "string",
+          "description": "The authenticated Google account the link belongs to; remote identities are scoped to it."
         }
       },
       "required": ["resourceName"]
