@@ -355,3 +355,14 @@ Requirements 001–013 and 019–022 cover the standalone scaffold and in-memory
 - The publish job runs only on `main` after every lane passes, never for pull requests, and uses the approval-gated `npm-production` environment with `id-token: write`.
 - The verify job uploads the tarball it packs, and the publish job releases that tarball with provenance bound to `ci.yml` on `main`, never replacing an existing version with different bytes.
 - The package installs into an empty consumer with its API peer through `pnpm smoke:packed`, and a clean consumer verifies the published version with signatures and publint.
+
+## LPC-REQ-034 — Plugin registry release
+
+**Requirement.** A published, stable Contacts release MUST be submitted to the Lapis plugin registry as a deterministic signed `.lapis-plugin` archive, only from the exact commit that passed `verify`, and only after the same version is on npm.
+
+### Acceptance details
+
+- The submission runs trusted `main` workflow code and resolves the package-scoped tag `@lapis-notes/lapis-plugin-contacts@<version>` to a commit already merged into `main` whose `verify` check succeeded; prereleases, drafts and tags that differ from the package, manifest and `registry.json` versions are refused.
+- The archive is staged from `dist` with `index.js` presented as the registry's `main.mjs`, the manifest entry path rewritten to match and nothing else changed, declaration files are left out and `pnpm registry:runtime:check` loads the archive signed with a disposable key.
+- Signing and submission run only in the approval-gated `registry-production` environment with the pinned release key; a manual dry run verifies and prepares in `registry-verification` without signing, uploading or dispatching.
+- The archive and its checksum are attached once and never replaced, and the `plugin_release` dispatch carries the coordinates read back from the published archive.
