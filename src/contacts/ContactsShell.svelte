@@ -57,7 +57,7 @@
   import {
     contactFilterFields,
     defaultDirection,
-    groupTone,
+    groupToneMap,
     matchesFilter,
     sortContacts,
     sortOptions,
@@ -177,6 +177,7 @@
   );
   const filterCount = $derived(filterConditionCount(listFilter));
   const filterFields = $derived(contactFilterFields(groups));
+  const groupTones = $derived(groupToneMap(groups));
   const sortLabel = $derived(
     sortOptions.find((option) => option.value === sortKey)!.label,
   );
@@ -749,7 +750,7 @@
                         tags={person.groups.map((group) => ({
                           id: group,
                           label: group,
-                          tone: groupTone(group),
+                          tone: groupTones.get(group) ?? "neutral",
                         }))}
                       />
                     {/if}

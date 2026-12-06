@@ -127,6 +127,101 @@ export const ExternalEdit: Story = {
   },
 };
 
+// CodeMirror handles paste through its real clipboard event path.
+function pasteDocument(editor: HTMLElement, text: string) {
+  editor.focus();
+  const mac = /Mac/.test(navigator.platform);
+  editor.dispatchEvent(
+    new KeyboardEvent("keydown", {
+      key: "a",
+      code: "KeyA",
+      ctrlKey: !mac,
+      metaKey: mac,
+      bubbles: true,
+      cancelable: true,
+    }),
+  );
+  const clipboardData = new DataTransfer();
+  clipboardData.setData("text/plain", text);
+  editor.dispatchEvent(
+    new ClipboardEvent("paste", {
+      clipboardData,
+      bubbles: true,
+      cancelable: true,
+    }),
+  );
+}
+
+async function openMarkdownSource(canvas: ReturnType<typeof within>) {
+  await userEvent.click(
+    await canvas.findByRole("button", { name: "Edit contact details" }),
+  );
+  await userEvent.click(canvas.getByRole("button", { name: "Edit Markdown" }));
+  await userEvent.click(
+    canvas.getByRole("button", { name: "Use Markdown source" }),
+  );
+  return within(canvas.getByRole("region", { name: "Contact Markdown editor" }))
+    .findByRole(
+      "textbox",
+      { name: "Markdown source editor" },
+      { timeout: 20_000 },
+    )
+    .then(async (editor) => {
+      // The source loads asynchronously; paste only once the document is in.
+      const { EditorView } = await import("@codemirror/view");
+      await waitFor(() =>
+        expect(EditorView.findFromDOM(editor)!.state.doc.toString()).toContain(
+          "name:",
+        ),
+      );
+      return editor;
+    });
+}
+
+export const EditsMarkdownInTheVault: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = await ready(canvasElement);
+    const app = storyApp(canvasElement);
+    const path = "contacts/amara-okafor.md";
+    const read = async () => app.vault.read(app.vault.getFileByPath(path)!);
+    await userEvent.click(
+      canvas.getByRole("button", { name: /^Open Amara Okafor/ }),
+    );
+    const original = await read();
+
+    // Saving rewrites the selected file and refreshes the profile in place.
+    const resourceName = /^resourceName: (.+)$/m.exec(original)![1];
+    const editor = await openMarkdownSource(canvas);
+    pasteDocument(
+      editor,
+      `---\nname: Amara Okafor\nresourceName: ${resourceName}\n---\nSaved through the shell.`,
+    );
+    await userEvent.click(
+      await canvas.findByRole("button", { name: "Save Markdown and preview" }),
+    );
+    await waitFor(
+      async () => expect(await read()).toContain("Saved through the shell."),
+      { timeout: 10_000 },
+    );
+    await expect(
+      await canvas.findByText(/Saved through the shell/, {
+        selector: ".notes p",
+      }),
+    ).toBeVisible();
+    await expect(app.vault.getFileByPath(path)).not.toBeNull();
+    const saved = await read();
+    await expect(saved).not.toBe(original);
+
+    // Cancelling an edit leaves the saved file untouched.
+    const again = await openMarkdownSource(canvas);
+    pasteDocument(again, "---\nname: Amara Okafor\n---\nDiscarded draft.");
+    await userEvent.click(
+      await canvas.findByRole("button", { name: "Discard Markdown changes" }),
+    );
+    await expect(await read()).toBe(saved);
+  },
+};
+
 export const DisableAndReenable: Story = {
   play: async ({ canvasElement }) => {
     await ready(canvasElement);

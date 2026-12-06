@@ -24,6 +24,35 @@ export function groupTone(group: string): GroupTone {
   return groupTones[Math.abs(hash) % groupTones.length];
 }
 
+/**
+ * Tones for a known set of groups. Each group starts at its stable hashed
+ * tone and moves to the next free one when another group already holds it, so
+ * up to four groups never share a colour. Groups are placed in name order, so
+ * the result does not depend on which contact is read first.
+ */
+export function groupToneMap(
+  groups: readonly string[],
+): Map<string, GroupTone> {
+  const names = [...new Set(groups.map((group) => group.trim()))].sort((a, b) =>
+    a.toLowerCase().localeCompare(b.toLowerCase()),
+  );
+  const taken = new Set<GroupTone>();
+  const tones = new Map<string, GroupTone>();
+  for (const name of names) {
+    let index = groupTones.indexOf(groupTone(name));
+    for (
+      let step = 0;
+      step < groupTones.length && taken.has(groupTones[index]);
+      step++
+    )
+      index = (index + 1) % groupTones.length;
+    const tone = groupTones[index];
+    taken.add(tone);
+    tones.set(name, tone);
+  }
+  return tones;
+}
+
 const includes = [
   { id: "includes", label: "includes", value: "single" },
   { id: "excludes", label: "does not include", value: "single" },

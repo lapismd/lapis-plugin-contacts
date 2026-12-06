@@ -4,7 +4,12 @@ import type {
   StructuredFilterState,
 } from "@lapismd/design-core/shadcn/filter-builder";
 import { blankProfile, MemoryContacts } from "./model";
-import { groupTone, matchesFilter, sortContacts } from "./contact-list-view";
+import {
+  groupTone,
+  groupToneMap,
+  matchesFilter,
+  sortContacts,
+} from "./contact-list-view";
 
 const today = "2026-12-05";
 function people() {
@@ -106,5 +111,12 @@ describe("directory filters", () => {
     expect(["accent", "success", "warning", "neutral"]).toContain(
       groupTone("Book club"),
     );
+  });
+  it("keeps the first four groups on different tones", () => {
+    const groups = ["Family", "Friends", "Work", "Book club"];
+    const tones = groupToneMap(groups);
+    expect(new Set(tones.values()).size).toBe(4);
+    expect(tones.get("Friends")).not.toBe(tones.get("Work"));
+    expect(groupToneMap([...groups].reverse())).toEqual(tones);
   });
 });

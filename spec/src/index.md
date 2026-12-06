@@ -86,7 +86,7 @@ Requirements 001–013 and 019–022 cover the standalone scaffold and in-memory
 - The page toolbar offers New contact, and the directory header vertically centers the list name on the left and the people count on the right, followed by a filter-and-sort control.
 - Email and telephone links retain the surrounding text style at rest and on hover.
 - Read-only Markdown notes use the full profile content width and its background, with zero bottom padding.
-- Activity follow-up rows have inset rounded hover highlights, and timeline icons retain their square size as the rail narrows.
+- Activity follow-up rows have inset rounded hover highlights, and timeline icons retain their square size as the rail narrows, while group tags take distinct theme tones for up to four groups.
 
 ## LPC-REQ-009 — Inline forms and optional contact details
 
