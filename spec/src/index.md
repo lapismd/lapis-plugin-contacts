@@ -192,9 +192,9 @@ Requirements 001–013 and 019–022 cover the standalone scaffold and in-memory
 ### Acceptance details
 
 - The packed artifact includes the runtime view, styles and resolvable runtime dependencies.
-- The first-party external manifest retains the `contacts` ID and defaults to disabled.
-- Registry source metadata supplies matching 256 × 256 transparent address-book icons for light and dark themes.
+- The first-party external manifest retains the `contacts` ID and defaults to disabled, and registry source metadata supplies matching 256 × 256 transparent address-book icons for light and dark themes.
 - A clean consumer can install the package, enable it, open Contacts and reopen a saved contact after restart.
+- Every push to `main` publishes the static package Storybook to GitHub Pages, and the README links the published Storybook beside its CI badges.
 
 ## LPC-REQ-019 — Extended contact profiles
 
