@@ -95,7 +95,7 @@ Requirements 001–013 and 019–022 cover the standalone scaffold and in-memory
 ### Acceptance details
 
 - Create, edit and log forms keep Save and Cancel in a fixed column footer while their fields scroll.
-- The CV form’s field rows and type chooser support adding, editing, reordering and removing labelled email addresses, phone numbers and HTTP(S) websites.
+- The CV form’s field rows and icon-labelled type chooser support adding, editing, reordering and removing labelled email addresses, phone numbers and HTTP(S) websites.
 - Saving writes ordered `emailAddresses`, `phoneNumbers` and `urls` lists for the populated methods.
 - Cancel restores the previous view and its stored values.
 

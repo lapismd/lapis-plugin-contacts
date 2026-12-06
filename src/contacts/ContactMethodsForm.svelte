@@ -1,6 +1,10 @@
 <script lang="ts">
   import ContactFormSection from "./ContactFormSection.svelte";
   import { tick } from "svelte";
+  import GlobeIcon from "@lucide/svelte/icons/globe";
+  import ListIcon from "@lucide/svelte/icons/list";
+  import MailIcon from "@lucide/svelte/icons/mail";
+  import PhoneIcon from "@lucide/svelte/icons/phone";
   import FormAddButton from "@lapismd/design-core/forms/FormAddButton.svelte";
   import AddSectionChooser from "@lapismd/design-core/forms/AddSectionChooser.svelte";
   import EntryActions from "@lapismd/design-core/forms/EntryActions.svelte";
@@ -14,9 +18,16 @@
 
   let { methods = $bindable() }: { methods: ContactMethods } = $props();
   const id = $props.id();
+  const icons = {
+    emails: MailIcon,
+    phones: PhoneIcon,
+    urls: GlobeIcon,
+    customFields: ListIcon,
+  } as const;
   const options = methodKinds.map((kind) => ({
     value: kind,
     label: methodInfo[kind].name,
+    icon: icons[kind],
   }));
   let choosing = $state(false);
   let label = $state("");
