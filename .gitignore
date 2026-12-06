@@ -17,3 +17,4 @@ AGENTS.override.md
 .DS_Store
 
 __screenshots__/
+.release/

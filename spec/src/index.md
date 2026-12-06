@@ -344,3 +344,14 @@ Requirements 001–013 and 019–022 cover the standalone scaffold and in-memory
 - The Docs addon renders the specification, verification matrix and implementation handoff under `Specification`.
 - Tag and group chip fields in the contact form fill the field column, aligned with the other inputs.
 - The Visual Delta addon runs read-only for registry capture only; no CI lane compares or writes baselines.
+
+## LPC-REQ-033 — npm release
+
+**Requirement.** After CI succeeds on `main`, the package MUST publish to the public npm registry through Changesets and GitHub Actions OIDC trusted publishing with provenance. Release package and runtime manifest version: `0.1.0`.
+
+### Acceptance details
+
+- Pending changesets open a “chore: version Contacts package” pull request that updates the package, manifest, changelog, README and this version declaration; otherwise the workflow publishes.
+- The publish job runs only on `main` after every lane passes, never for pull requests, and uses the approval-gated `npm-production` environment with `id-token: write`.
+- The tarball packed in the CI run carries provenance bound to `ci.yml` on `main`, and an existing version is never replaced with different bytes.
+- The package installs into an empty consumer with its API peer through `pnpm smoke:packed`, and a clean consumer verifies the published version with signatures and publint.

@@ -4,7 +4,7 @@ import {
   singleIdVerification,
 } from "@lapismd/spec-validator";
 const protectedFiles =
-  "^(?:schemas/|src/|scripts/|\\.storybook/|\\.github/|package\\.json$|manifest\\.json$)";
+  "^(?:schemas/|src/|scripts/|\\.storybook/|\\.github/|\\.changeset/config\\.json$|package\\.json$|manifest\\.json$)";
 export default defineConfig(headingRequirements(), {
   name: "contacts",
   idPattern: /^LPC-REQ-\d{3}$/,
