@@ -1,14 +1,16 @@
 {
   "id": "contacts",
   "name": "Contacts",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "minAppVersion": "0.0.1",
   "description": "Markdown-first contact directory and follow-ups.",
   "author": "Lapis Notes",
   "distribution": "first-party-external",
   "provenance": "official",
   "enabledByDefault": false,
-  "optionalCapabilities": ["plugin:oauth"],
+  "optionalCapabilities": [
+    "plugin:oauth"
+  ],
   "lapis": {
     "manifestVersion": 1,
     "runtime": {

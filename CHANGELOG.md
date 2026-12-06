@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1
+
+### Patch Changes
+
+- 56e1d81: Publish Contacts from main with Changesets and npm trusted publishing.
+
 ## 0.1.0
 
 First release of the Contacts plugin. It is disabled by default.
