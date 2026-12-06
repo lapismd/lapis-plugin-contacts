@@ -54,6 +54,19 @@ function fieldsOf(source: string): Fields {
   return parse(parts[1]) as Fields;
 }
 
+/** The Google link a contact file carries, if any. */
+export function googleLinkOf(path: string, source: string) {
+  const fields = fieldsOf(canonicalContact(path, source));
+  const google = fields.google as
+    { resourceName?: string; account?: string } | undefined;
+  if (!google?.resourceName || !google.account) return undefined;
+  return {
+    resourceName: google.resourceName,
+    account: google.account,
+    etag: typeof fields.etag === "string" ? fields.etag : undefined,
+  };
+}
+
 function withFields(source: string, fields: Fields) {
   const parts = frontmatter.exec(source);
   if (!parts) throw Error("Missing frontmatter.");

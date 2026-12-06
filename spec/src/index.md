@@ -293,6 +293,16 @@ Requirements 001–013 and 019–022 cover the standalone scaffold and in-memory
 - The plugin stores only the host connection id, the account and the import state, and a second import started during one shares its result.
 - Unlinking revokes the connection in the host, forgets the import state and clears pending conflicts.
 
+## LPC-REQ-031 — Google write-back
+
+**Requirement.** Contacts MUST send local edits to Google-owned fields to the linked Google contact only when the account was linked with edit permission, and MUST never overwrite a Google change it has not imported.
+
+### Acceptance details
+
+- Linking with edit permission requests the contacts scope; the default link stays read-only and never sends edits.
+- An import is followed by an update of each linked contact whose Google fields differ from the last import, sending only the changed fields with the imported etag.
+- When Google rejects the etag the contact is reported as stale, left unchanged locally and reconciled by the next import; contacts waiting for conflict review are not sent.
+
 ## LPC-REQ-024 — Workspace shell review
 
 **Requirement.** The package Storybook MUST show Contacts inside the complete Lapis workspace shell, loaded through the plugin's public entry point.

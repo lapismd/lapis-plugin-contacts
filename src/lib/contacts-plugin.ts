@@ -165,12 +165,21 @@ export class ContactsPlugin extends Plugin {
         }),
     });
     this.addCommand({
+      id: "google-link-write",
+      name: "Link Google account and allow edits",
+      callback: () =>
+        void this.runGoogle(async () => {
+          const link = await this.google.connect({ write: true });
+          return `Linked ${link.account}; local edits to Google fields will be sent.`;
+        }),
+    });
+    this.addCommand({
       id: "google-sync",
       name: "Import Google contacts",
       callback: () =>
         void this.runGoogle(async () => {
           const s = await this.google.sync();
-          return `${s.created} new, ${s.merged} updated, ${s.conflicts} to review.`;
+          return `${s.created} new, ${s.merged} updated, ${s.pushed} sent, ${s.conflicts} to review.`;
         }),
     });
     this.addCommand({

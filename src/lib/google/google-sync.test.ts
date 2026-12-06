@@ -70,6 +70,26 @@ describe("GoogleSync", () => {
     expect(t.store.size).toBe(1);
   });
 
+  it("sends local edits only for accounts linked with edit permission", async () => {
+    const t = setup();
+    await t.sync.connect({ write: true });
+    expect(t.getLink()?.write).toBe(true);
+    await t.sync.sync();
+    const path = [...t.store.keys()][0]!;
+    t.store.set(path, t.store.get(path)!.replace("ada@x.org", "ada@y.org"));
+    const summary = await t.sync.sync();
+    expect(summary.pushed).toBe(1);
+    const readOnly = setup();
+    await readOnly.sync.connect();
+    await readOnly.sync.sync();
+    const p = [...readOnly.store.keys()][0]!;
+    readOnly.store.set(
+      p,
+      readOnly.store.get(p)!.replace("ada@x.org", "ada@y.org"),
+    );
+    expect((await readOnly.sync.sync()).pushed).toBe(0);
+  });
+
   it("shares one in-flight import", async () => {
     const t = setup();
     await t.sync.connect();

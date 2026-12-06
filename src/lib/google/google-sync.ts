@@ -2,6 +2,7 @@ import type { PluginOAuth } from "@lapis-notes/api";
 import type { GoogleLink } from "../contacts-settings";
 import { GoogleConflictQueue } from "./conflict-queue";
 import type { PeopleTransport } from "./people-client";
+import { pushContacts, type PushOutcome } from "./people-push";
 import {
   importContacts,
   type ContactFiles,
@@ -12,6 +13,7 @@ export const GOOGLE_PROVIDER = "google";
 export const GOOGLE_SCOPES = [
   "https://www.googleapis.com/auth/contacts.readonly",
 ];
+export const GOOGLE_WRITE_SCOPES = ["https://www.googleapis.com/auth/contacts"];
 
 export interface SyncSummary {
   created: number;
@@ -20,9 +22,13 @@ export interface SyncSummary {
   conflicts: number;
   deleted: number;
   ambiguous: number;
+  pushed: number;
+  stale: number;
 }
 
-export function summarise(outcomes: readonly ImportOutcome[]): SyncSummary {
+export function summarise(
+  outcomes: readonly (ImportOutcome | PushOutcome)[],
+): SyncSummary {
   const summary: SyncSummary = {
     created: 0,
     merged: 0,
@@ -30,6 +36,8 @@ export function summarise(outcomes: readonly ImportOutcome[]): SyncSummary {
     conflicts: 0,
     deleted: 0,
     ambiguous: 0,
+    pushed: 0,
+    stale: 0,
   };
   for (const outcome of outcomes) {
     if (outcome.kind === "conflict") summary.conflicts++;
@@ -79,14 +87,15 @@ export class GoogleSync {
   }
 
   /** Run consent in the host and remember the account. */
-  async connect(): Promise<GoogleLink> {
+  async connect(options: { write?: boolean } = {}): Promise<GoogleLink> {
     const connection = await this.#oauth().connect({
       provider: GOOGLE_PROVIDER,
-      scopes: GOOGLE_SCOPES,
+      scopes: options.write ? GOOGLE_WRITE_SCOPES : GOOGLE_SCOPES,
     });
     const link: GoogleLink = {
       connectionId: connection.id,
       account: connection.account.email ?? connection.account.id,
+      ...(options.write && { write: true }),
       state: { snapshots: {} },
     };
     await this.deps.saveLink(link);
@@ -114,9 +123,24 @@ export class GoogleSync {
       state: link.state,
       sleep: this.deps.sleep,
     });
-    await this.deps.saveLink({ ...link, state: result.state });
+    let state = result.state;
+    await this.deps.saveLink({ ...link, state });
     this.deps.queue.record(result.outcomes, link.account);
-    return summarise(result.outcomes);
+    const outcomes: (ImportOutcome | PushOutcome)[] = [...result.outcomes];
+    if (link.write) {
+      const pushed = await pushContacts({
+        transport,
+        account: link.account,
+        files: this.deps.files,
+        state,
+        skip: new Set(this.deps.queue.entries.map((entry) => entry.path)),
+        sleep: this.deps.sleep,
+      });
+      state = pushed.state;
+      outcomes.push(...pushed.outcomes);
+      await this.deps.saveLink({ ...link, state });
+    }
+    return summarise(outcomes);
   }
 
   /** Revoke the account in the host and forget the import state. */

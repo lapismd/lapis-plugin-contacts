@@ -71,6 +71,7 @@ export const Directory: Story = {
 const COMMANDS = [
   "contacts:google-conflicts",
   "contacts:google-link",
+  "contacts:google-link-write",
   "contacts:google-sync",
   "contacts:google-unlink",
   "contacts:open",
