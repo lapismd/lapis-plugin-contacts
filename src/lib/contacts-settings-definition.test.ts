@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   CONTACTS_SETTING_IDS,
   createContactsSettingsDefinition,
+  suggestVaultFolders,
   vaultFolderValues,
 } from "./contacts-settings-definition";
 import {
@@ -43,9 +44,9 @@ describe("contacts settings definition", () => {
       (field) => field.id === CONTACTS_SETTING_IDS.folder,
     );
     expect(folder).toMatchObject({ type: "string", default: "/contacts" });
-    expect(folder?.type === "string" && folder.filePicker?.browse).toBeTypeOf(
-      "function",
-    );
+    expect(folder?.type === "string" && folder.filePicker).toMatchObject({
+      kind: "folder",
+    });
     for (const field of fields)
       expect("default" in field ? field.default : undefined).toBe(
         DEFAULT_CONTACTS_SETTINGS[
@@ -91,5 +92,21 @@ describe("contacts settings definition", () => {
       "/contacts",
       "/people",
     ]);
+  });
+
+  it("filters folder suggestions by what was typed", async () => {
+    const vault = new Vault(
+      new MemoryVaultAdapter(
+        { "contacts/a.md": "x", "people/work/b.md": "y" },
+        { name: "Test", vaultId: "suggest-" + crypto.randomUUID() },
+      ),
+    );
+    await vault.load();
+    const folders = vault.getAllFolders(true);
+    expect(suggestVaultFolders(folders, "").length).toBe(4);
+    expect(suggestVaultFolders(folders, "/WORK")).toEqual([
+      { value: "/people/work" },
+    ]);
+    expect(suggestVaultFolders(folders, "zzz")).toEqual([]);
   });
 });

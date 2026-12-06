@@ -1,9 +1,4 @@
-import {
-  FuzzySuggestModal,
-  type App,
-  type PluginSettingsDefinition,
-  type TFolder,
-} from "@lapis-notes/api";
+import type { PluginSettingsDefinition, TFolder } from "@lapis-notes/api";
 import type { ContactsPlugin } from "./contacts-plugin";
 import {
   DEFAULT_CONTACTS_SETTINGS as D,
@@ -35,49 +30,15 @@ export function vaultFolderValues(folders: readonly TFolder[]): string[] {
     .sort((a, b) => a.localeCompare(b));
 }
 
-class FolderPickerModal extends FuzzySuggestModal<string> {
-  private chosen = false;
-
-  constructor(
-    app: App,
-    private readonly choices: string[],
-    private readonly done: (folder: string | null) => void,
-  ) {
-    super(app);
-    this.setPlaceholder("Choose the folder that holds your contacts");
-  }
-
-  getItems(): string[] {
-    return this.choices;
-  }
-
-  getItemText(folder: string): string {
-    return folder;
-  }
-
-  onChooseItem(folder: string): void {
-    this.chosen = true;
-    this.done(folder);
-  }
-
-  override onClose(): void {
-    super.onClose();
-    // Selection fires after close, so settle a dismissal on the next tick.
-    setTimeout(() => {
-      if (!this.chosen) this.done(null);
-    });
-  }
-}
-
-/** Lets the user pick an existing vault folder; resolves null when dismissed. */
-export function pickVaultFolder(app: App): Promise<string | null> {
-  return new Promise((resolve) => {
-    new FolderPickerModal(
-      app,
-      vaultFolderValues(app.vault.getAllFolders(true)),
-      resolve,
-    ).open();
-  });
+/** Vault folders matching a typed query, in settings form (`/contacts`). */
+export function suggestVaultFolders(
+  folders: readonly TFolder[],
+  query: string,
+): { value: string }[] {
+  const needle = query.trim().replace(/^\/+/, "").toLowerCase();
+  return vaultFolderValues(folders)
+    .filter((value) => value.toLowerCase().includes(needle))
+    .map((value) => ({ value }));
 }
 
 /**
@@ -106,10 +67,11 @@ export function createContactsSettingsDefinition(
             "Vault folder holding one Markdown file per person. Existing files stay put when you change it.",
           default: D.folder,
           placeholder: D.folder,
-          // The field stays editable text; the chooser only fills it in.
+          // Editable text with vault-folder suggestions under the field.
           filePicker: {
-            label: "Choose folder",
-            browse: () => pickVaultFolder(plugin.app),
+            kind: "folder",
+            suggest: (query: string) =>
+              suggestVaultFolders(plugin.app.vault.getAllFolders(true), query),
           },
         },
         {
@@ -119,6 +81,14 @@ export function createContactsSettingsDefinition(
           description: "Calendar days until a new follow-up is due.",
           default: D.replyIntervalDays,
           minimum: 1,
+          // Stored as whole days; weeks is only a display unit.
+          quantity: {
+            units: [
+              { id: "days", label: "days", numerator: 1 },
+              { id: "weeks", label: "weeks", numerator: 7 },
+            ],
+            preferredUnit: "days",
+          },
         },
         {
           id: CONTACTS_SETTING_IDS.defaultFilter,
