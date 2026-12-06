@@ -11,7 +11,6 @@
 | `src/contacts/ContactsShell.svelte`, `ContactForm.svelte` and `ProfileColumn.svelte` | The shell and editors already drive the directory, groups, profile and follow-ups. Callers currently treat a returned store mutation as a completed save.                                     |
 | `src/preview/Review.svelte`, `fixtures.ts` and `markdown-session.ts`                 | Each story owns sample files and a fixed clock. Markdown editing loads the real Markdown plugin on a temporary App built from a snapshot of those files. Reloading the story resets the data. |
 
-
 The Contact details type chooser uses Design Core’s `AddSectionChooser`; its options accept `value`, `label` and an optional decorative `icon`.
 
 The registry artwork is ready. The light and dark PNGs under `registry-assets/` are referenced by `appearance.logo.images` in [the registry source metadata](../../registry.json). Registry intake reads them from the plugin's release revision. Add the versioned release notes to `CHANGELOG.md` when preparing the first release.
