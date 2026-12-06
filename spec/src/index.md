@@ -261,6 +261,17 @@ Requirements 001–013 and 019–022 cover the standalone scaffold and in-memory
 - Non-overlapping edits merge automatically, a repeated import reports no change, and edits to the same lines return local, base and remote text for the three-way merge editor with the resolved text validated before it is written.
 - A Person field outside the read mask keeps its local value, address date ranges stay on their entry when the remote address changes, a deleted Person is reported without touching the file, and a shared email address never links without a decision.
 
+## LPC-REQ-028 — Google People import
+
+**Requirement.** Contacts MUST import Google People connections through an injected authenticated transport, creating, merging and reporting contacts without writing on conflict.
+
+### Acceptance details
+
+- The client lists connections page by page with the sync token requested, and a stored token returns only changes.
+- Rate limits and server errors retry with back-off that honours `Retry-After`, an expired sync token falls back to a full import, and other failures surface Google's status and message.
+- A new Person creates one contact file, a linked Person merges through the reconciliation rules and a repeated import reports it unchanged.
+- A conflict, an ambiguous shared email or a deleted Person is reported to the caller and leaves the vault and the stored snapshot untouched.
+
 ## LPC-REQ-024 — Workspace shell review
 
 **Requirement.** The package Storybook MUST show Contacts inside the complete Lapis workspace shell, loaded through the plugin's public entry point.
