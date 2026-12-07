@@ -26,3 +26,12 @@ test("the registry gate is the verify check of the exact commit", async () => {
   const resolver = await readFile("scripts/registry-resolve.mjs", "utf8");
   expect(resolver).toContain('const gate = "verify"');
 });
+test("release qualification does not regenerate platform-dependent screenshots", async () => {
+  // The registry mirrors the committed bytes at the source commit, and pixel
+  // reproduction differs between macOS and the Linux runner.
+  const workflow = await readFile(
+    ".github/workflows/registry-release.yml",
+    "utf8",
+  );
+  expect(workflow).not.toContain("registry:media:check");
+});

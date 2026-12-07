@@ -63,9 +63,7 @@ jobs:
       - name: Install the exact release toolchain
         if: steps.source.outputs.ready == 'true'
         working-directory: release-source
-        run: |
-          pnpm install --frozen-lockfile
-          pnpm exec playwright install --with-deps chromium
+        run: pnpm install --frozen-lockfile
       - name: Qualify the registry archive for the exact source
         if: steps.source.outputs.ready == 'true'
         working-directory: release-source
@@ -74,7 +72,6 @@ jobs:
         run: |
           test "$(git rev-parse HEAD)" = "$RELEASE_COMMIT"
           pnpm registry:check
-          pnpm registry:media:check
           pnpm registry:runtime:check
       - uses: actions/upload-artifact@v7
         if: steps.source.outputs.ready == 'true'
