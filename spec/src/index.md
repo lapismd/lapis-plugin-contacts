@@ -357,7 +357,7 @@ Requirements 001–013 and 019–022 cover the standalone scaffold and in-memory
 
 ## LPC-REQ-033 — npm release
 
-**Requirement.** After CI succeeds on `main`, the package MUST publish to the public npm registry through Changesets and GitHub Actions OIDC trusted publishing with provenance. Release package and runtime manifest version: `0.1.2`.
+**Requirement.** After CI succeeds on `main`, the package MUST publish to the public npm registry through Changesets and GitHub Actions OIDC trusted publishing with provenance. Release package and runtime manifest version: `0.1.3`.
 
 ### Acceptance details
 
