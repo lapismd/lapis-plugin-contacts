@@ -177,7 +177,9 @@ export async function verifyProvenanceSigner(bundle) {
       "https://token.actions.githubusercontent.com" ||
     signer.identity.subjectAlternativeName !== workflowIdentity
   )
-    throw Error("Provenance signer does not match the qualified Contacts workflow");
+    throw Error(
+      "Provenance signer does not match the qualified Contacts workflow",
+    );
   return signer;
 }
 
@@ -261,7 +263,12 @@ export async function prepare(root = process.cwd()) {
     throw Error("Release preparation requires the governed CI package lane");
   const pkg = await json(join(root, "package.json"));
   validateIdentity(pkg, await json(join(root, "manifest.json")));
-  for (const path of ["dist/index.js", "dist/styles.css", "dist/types/lib/index.d.ts", "manifest.json"])
+  for (const path of [
+    "dist/index.js",
+    "dist/styles.css",
+    "dist/types/lib/index.d.ts",
+    "manifest.json",
+  ])
     if (!existsSync(join(root, path)))
       throw Error(`Release input missing: ${path}`);
   const directory = join(root, ".release");
@@ -350,16 +357,35 @@ async function registry(candidate) {
   return response.json();
 }
 
+// npm can take minutes to serve a freshly published version; wait at least
+// five minutes (61 lookups, 5 s apart) before declaring it missing.
+export const registryWaitAttempts = 61;
+export const registryWaitIntervalMs = 5_000;
+
+export async function waitForRegistry(candidate, options = {}) {
+  const attempts = options.attempts ?? registryWaitAttempts;
+  const intervalMs = options.intervalMs ?? registryWaitIntervalMs;
+  const lookup = options.lookup ?? registry;
+  const sleep =
+    options.sleep ??
+    ((milliseconds) =>
+      new Promise((resolve) => setTimeout(resolve, milliseconds)));
+  if (!Number.isInteger(attempts) || attempts < 1)
+    throw Error("Registry verification attempts must be a positive integer");
+  if (!Number.isFinite(intervalMs) || intervalMs < 0)
+    throw Error("Registry verification interval must be non-negative");
+  for (let attempt = 0; attempt < attempts; attempt++) {
+    const metadata = await lookup(candidate);
+    if (metadata) return metadata;
+    if (attempt + 1 < attempts) await sleep(intervalMs);
+  }
+  throw Error("Published npm version is not downloadable");
+}
+
 export async function verify(root = process.cwd(), options = {}) {
   const matchCandidate = options.matchCandidate !== false;
   const { candidate } = await loadCandidate(root);
-  let metadata;
-  for (let attempt = 0; attempt < 12; attempt++) {
-    metadata = await registry(candidate);
-    if (metadata) break;
-    await new Promise((resolve) => setTimeout(resolve, 5000));
-  }
-  if (!metadata) throw Error("Published npm version is not downloadable");
+  const metadata = await waitForRegistry(candidate, options.registryWait);
   const response = await fetch(metadata.dist?.tarball);
   if (!response.ok)
     throw Error(`npm archive request failed: ${response.status}`);
@@ -370,7 +396,9 @@ export async function verify(root = process.cwd(), options = {}) {
   );
   if (matchCandidate)
     verifyRegistryIdentity(candidate, metadata, publishedBytes);
-  const consumer = await mkdtemp(join(tmpdir(), "lapis-contacts-npm-consumer-"));
+  const consumer = await mkdtemp(
+    join(tmpdir(), "lapis-contacts-npm-consumer-"),
+  );
   try {
     await writeFile(
       join(consumer, "package.json"),
@@ -478,9 +506,7 @@ export async function publish(root = process.cwd()) {
       { cwd: root },
     );
   } else
-    console.log(
-      `Skipping ${tag}; npm already has this version (${decision}).`,
-    );
+    console.log(`Skipping ${tag}; npm already has this version (${decision}).`);
   await verify(root, { matchCandidate: decision !== "skip-different" });
   if (decision === "skip-different") {
     console.log(
