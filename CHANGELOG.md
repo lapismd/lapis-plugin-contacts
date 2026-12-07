@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.2
+
+### Patch Changes
+
+- 94cd105: Submit published Contacts releases to the Lapis plugin registry as signed installable archives.
+
 ## 0.1.1
 
 ### Patch Changes
