@@ -63,7 +63,7 @@ Requirements 001–013 and 019–022 cover the standalone scaffold and in-memory
 ### Acceptance details
 
 - Users can search and filter the directory, open a profile column, and inspect activity in the full-height right sidebar attached to the main toolbar outline.
-- Closing a profile restores the directory selection context and keyboard focus.
+- Closing a profile restores the directory selection context, keyboard focus and, once Column Canvas has re-widened the directory, its exact scroll position.
 - Contact editing, logging and follow-ups operate on per-preview memory that resets on reload.
 - Directory and profile scrollbars sit at their column borders while the contents retain their insets.
 

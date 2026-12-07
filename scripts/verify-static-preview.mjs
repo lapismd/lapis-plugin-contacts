@@ -63,6 +63,22 @@ try {
   await p.getByRole("button", { name: /^Open Theo Ellis/ }).click();
   assert.equal(await profileTitle.innerText(), "Theo Ellis");
   await p.getByRole("button", { name: "Close profile" }).click();
+  // Column Canvas applies the widened directory on the next animation frame,
+  // so the first frame after closing can still show the narrow layout's
+  // anchored offset. Wait for the restored layout, then require the exact
+  // original position.
+  await scroll.evaluate(
+    (el, expected) =>
+      new Promise((resolve) => {
+        const deadline = performance.now() + 5000;
+        const check = () =>
+          el.scrollTop === expected || performance.now() > deadline
+            ? resolve()
+            : requestAnimationFrame(check);
+        check();
+      }),
+    y,
+  );
   assert.equal(await scroll.evaluate((el) => el.scrollTop), y);
   await p.reload();
   await p.getByRole("button", { name: /^Open Amara/ }).click();
