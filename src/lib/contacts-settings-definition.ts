@@ -1,5 +1,6 @@
 import type { PluginSettingsDefinition, TFolder } from "@lapis-notes/api";
 import type { ContactsPlugin } from "./contacts-plugin";
+import { attentionText, googleStatusText } from "./google/google-status";
 import {
   DEFAULT_CONTACTS_SETTINGS as D,
   type ContactsSettings,
@@ -15,6 +16,16 @@ export const CONTACTS_SETTING_IDS = {
   sortKey: "contacts.sortKey",
   sortDirection: "contacts.sortDirection",
   showActivitySidebar: "contacts.showActivitySidebar",
+} as const;
+
+export const GOOGLE_SETTING_IDS = {
+  status: "contacts.google.status",
+  attention: "contacts.google.attention",
+  link: "contacts.google.link",
+  linkWrite: "contacts.google.linkWrite",
+  import: "contacts.google.import",
+  conflicts: "contacts.google.conflicts",
+  unlink: "contacts.google.unlink",
 } as const;
 
 const keyById = new Map<string, keyof ContactsSettings>(
@@ -137,10 +148,102 @@ export function createContactsSettingsDefinition(
             "Open the activity sidebar beside the profile on wide screens.",
           default: D.showActivitySidebar,
         },
+        {
+          id: "contacts.google",
+          type: "group",
+          title: "Google contacts",
+          description:
+            "Import people from a Google account. Your notes, tags and follow-ups stay in this vault.",
+          fields: [
+            {
+              id: GOOGLE_SETTING_IDS.status,
+              type: "output",
+              presentation: "status",
+              title: "Google account",
+            },
+            {
+              id: GOOGLE_SETTING_IDS.attention,
+              type: "output",
+              presentation: "text",
+              layout: "full-width",
+              title: "Needs your decision",
+              description:
+                "Imported people that were not changed because they match several contacts or were deleted in Google.",
+              emptyLabel: "Nothing is waiting.",
+            },
+            {
+              id: GOOGLE_SETTING_IDS.link,
+              type: "action",
+              title: "Link account",
+              description: "Sign in with Google to import contacts.",
+              label: "Link Google account",
+              icon: "link",
+              isDisabled: () =>
+                !plugin.google.available || plugin.google.link !== undefined,
+              run: () => plugin.linkGoogle(false),
+            },
+            {
+              id: GOOGLE_SETTING_IDS.linkWrite,
+              type: "action",
+              title: "Link and allow edits",
+              description:
+                "Also send local edits to Google fields back to Google.",
+              label: "Link and allow edits",
+              variant: "outline",
+              isDisabled: () =>
+                !plugin.google.available || plugin.google.link !== undefined,
+              run: () => plugin.linkGoogle(true),
+            },
+            {
+              id: GOOGLE_SETTING_IDS.import,
+              type: "action",
+              title: "Import now",
+              label: "Import Google contacts",
+              icon: "refresh-cw",
+              isDisabled: () => plugin.google.link === undefined,
+              isBusy: () => plugin.google.busy,
+              run: () => plugin.importGoogle(),
+            },
+            {
+              id: GOOGLE_SETTING_IDS.conflicts,
+              type: "action",
+              title: "Conflicts",
+              description: "Compare local and Google values side by side.",
+              label: "Review conflicts",
+              variant: "outline",
+              isDisabled: () => plugin.googleQueue.entries.length === 0,
+              run: async () => {
+                await plugin.openGoogleConflicts();
+              },
+            },
+            {
+              id: GOOGLE_SETTING_IDS.unlink,
+              type: "action",
+              title: "Unlink account",
+              description:
+                "Revoke access and forget the import state. Contacts already imported stay in the vault.",
+              label: "Unlink Google account",
+              variant: "destructive",
+              isDisabled: () => plugin.google.link === undefined,
+              run: () => plugin.unlinkGoogle(),
+            },
+          ],
+        },
       ],
     },
     source: {
       get: (id) => {
+        if (id === GOOGLE_SETTING_IDS.status)
+          return googleStatusText({
+            available: plugin.google.available,
+            link: plugin.google.link,
+            busy: plugin.google.busy,
+            summary: plugin.google.lastSummary,
+            conflicts: plugin.googleQueue.entries.length,
+            syncedAt: plugin.google.lastSyncedAt,
+          });
+        if (id === GOOGLE_SETTING_IDS.attention)
+          return attentionText(plugin.google.attention);
         const key = keyById.get(id);
         return key ? plugin.getSettings()[key] : undefined;
       },
@@ -150,7 +253,14 @@ export function createContactsSettingsDefinition(
         if (!key) return;
         await plugin.updateSettings({ [key]: value });
       },
-      subscribe: (listener) => plugin.subscribeSettings(() => listener()),
+      subscribe: (listener) => {
+        const stops = [
+          plugin.subscribeSettings(() => listener()),
+          plugin.google.subscribe(() => listener()),
+          plugin.googleQueue.subscribe(() => listener()),
+        ];
+        return () => stops.forEach((stop) => stop());
+      },
     },
   };
 }

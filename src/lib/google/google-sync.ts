@@ -46,6 +46,32 @@ export function summarise(
   return summary;
 }
 
+/** An imported contact that needs a person to decide; nothing was changed for it. */
+export type SyncAttention =
+  | { kind: "ambiguous"; person: string; paths: readonly string[] }
+  | { kind: "deleted"; person: string; paths: readonly string[] };
+
+export function attentionOf(
+  outcomes: readonly (ImportOutcome | PushOutcome)[],
+): SyncAttention[] {
+  const items: SyncAttention[] = [];
+  for (const outcome of outcomes) {
+    if (outcome.kind === "ambiguous")
+      items.push({
+        kind: "ambiguous",
+        person: outcome.person,
+        paths: outcome.paths,
+      });
+    else if (outcome.kind === "deleted")
+      items.push({
+        kind: "deleted",
+        person: outcome.person,
+        paths: [outcome.path],
+      });
+  }
+  return items;
+}
+
 export class GoogleSyncUnavailable extends Error {
   override name = "GoogleSyncUnavailable";
 }
@@ -56,6 +82,10 @@ export class GoogleSyncUnavailable extends Error {
  */
 export class GoogleSync {
   #running: Promise<SyncSummary> | undefined;
+  #listeners = new Set<() => void>();
+  #attention: SyncAttention[] = [];
+  #summary: SyncSummary | undefined;
+  #syncedAt: number | undefined;
 
   constructor(
     private readonly deps: {
@@ -75,6 +105,28 @@ export class GoogleSync {
   }
   get link() {
     return this.deps.link();
+  }
+  /** Whether an import is running right now. */
+  get busy() {
+    return this.#running !== undefined;
+  }
+  /** Contacts the last import left for a person to decide. */
+  get attention(): readonly SyncAttention[] {
+    return this.#attention;
+  }
+  get lastSummary() {
+    return this.#summary;
+  }
+  get lastSyncedAt() {
+    return this.#syncedAt;
+  }
+  /** Notified when the link, a running import or its outcome changes. */
+  subscribe(listener: () => void) {
+    this.#listeners.add(listener);
+    return () => void this.#listeners.delete(listener);
+  }
+  #emit() {
+    for (const listener of this.#listeners) listener();
   }
 
   #oauth() {
@@ -99,14 +151,20 @@ export class GoogleSync {
       state: { snapshots: {} },
     };
     await this.deps.saveLink(link);
+    this.#emit();
     return link;
   }
 
   /** Import now; a second call while one runs shares its result. */
   sync(): Promise<SyncSummary> {
-    return (this.#running ??= this.#sync().finally(() => {
-      this.#running = undefined;
-    }));
+    if (!this.#running) {
+      this.#running = this.#sync().finally(() => {
+        this.#running = undefined;
+        this.#emit();
+      });
+      this.#emit();
+    }
+    return this.#running;
   }
 
   async #sync(): Promise<SyncSummary> {
@@ -140,7 +198,10 @@ export class GoogleSync {
       outcomes.push(...pushed.outcomes);
       await this.deps.saveLink({ ...link, state });
     }
-    return summarise(outcomes);
+    this.#attention = attentionOf(outcomes);
+    this.#summary = summarise(outcomes);
+    this.#syncedAt = Date.now();
+    return this.#summary;
   }
 
   /** Revoke the account in the host and forget the import state. */
@@ -151,5 +212,9 @@ export class GoogleSync {
     await this.deps.saveLink(undefined);
     for (const entry of this.deps.queue.entries)
       this.deps.queue.dismiss(entry.path);
+    this.#attention = [];
+    this.#summary = undefined;
+    this.#syncedAt = undefined;
+    this.#emit();
   }
 }

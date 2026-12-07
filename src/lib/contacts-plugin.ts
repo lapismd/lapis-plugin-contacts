@@ -107,16 +107,50 @@ export class ContactsPlugin extends Plugin {
   }
 
   private async runGoogle(action: () => Promise<string>) {
+    const result = await this.googleAction(action);
+    this.app.notifications.notify({
+      title: "Google contacts",
+      message: result.message,
+      severity: result.tone === "success" ? "info" : "warning",
+      source: CONTACTS_PLUGIN_ID,
+    });
+  }
+
+  /** Run a Google action and report it as a settings result instead of throwing. */
+  async googleAction(
+    action: () => Promise<string>,
+  ): Promise<{ tone: "success" | "error"; message: string }> {
     try {
-      this.notice(await action());
+      return { tone: "success", message: await action() };
     } catch (error) {
-      this.app.notifications.notify({
-        title: "Google contacts",
+      return {
+        tone: "error",
         message: error instanceof Error ? error.message : String(error),
-        severity: "warning",
-        source: CONTACTS_PLUGIN_ID,
-      });
+      };
     }
+  }
+
+  linkGoogle(write: boolean) {
+    return this.googleAction(async () => {
+      const link = await this.google.connect({ write });
+      return write
+        ? `Linked ${link.account}; local edits to Google fields will be sent.`
+        : `Linked ${link.account}.`;
+    });
+  }
+
+  importGoogle() {
+    return this.googleAction(async () => {
+      const s = await this.google.sync();
+      return `${s.created} new, ${s.merged} updated, ${s.pushed} sent, ${s.conflicts} to review.`;
+    });
+  }
+
+  unlinkGoogle() {
+    return this.googleAction(async () => {
+      await this.google.disconnect();
+      return "Google account unlinked.";
+    });
   }
 
   async openGoogleConflicts(): Promise<void> {
