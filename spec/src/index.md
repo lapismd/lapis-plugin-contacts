@@ -313,6 +313,16 @@ Requirements 001–013 and 019–022 cover the standalone scaffold and in-memory
 - An import adds a Lapis group for each of the person's own Google contact groups and never removes or renames a Lapis group; system groups such as My Contacts are ignored.
 - Neither photos nor groups are written back to Google.
 
+## LPC-REQ-035 — Google settings
+
+**Requirement.** Contacts settings MUST show the Google link and let a person link, import, review conflicts and unlink without the command palette, and MUST list imported people that need a decision.
+
+### Acceptance details
+
+- The Google group shows the linked account, whether edits are sent, a running import, the last import's counts and the number of conflicts, or says that the host provides no Google sign-in.
+- Link, Link and allow edits, Import, Review conflicts and Unlink are actions that are disabled when they do not apply, report success or the failure message, and leave no token in the plugin.
+- A person matching several contacts or deleted in Google is listed by name and path after an import, is not changed in the vault, and clears when the account is unlinked.
+
 ## LPC-REQ-024 — Workspace shell review
 
 **Requirement.** The package Storybook MUST show Contacts inside the complete Lapis workspace shell, loaded through the plugin's public entry point.
