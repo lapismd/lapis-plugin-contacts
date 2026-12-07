@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.3
+
+### Patch Changes
+
+- 1c7308e: Show the Google account in Contacts settings with link, import, conflict review and unlink actions, and list imported people that need a decision.
+
 ## 0.1.2
 
 ### Patch Changes
