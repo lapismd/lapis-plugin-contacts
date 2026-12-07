@@ -40,7 +40,10 @@ describe("Contacts npm release", () => {
   });
 
   it("keeps the release version pins aligned with package.json", () => {
-    const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
+    const readme = readFileSync(
+      new URL("../README.md", import.meta.url),
+      "utf8",
+    );
     const index = readFileSync(
       new URL("../spec/src/index.md", import.meta.url),
       "utf8",
@@ -61,9 +64,9 @@ describe("Contacts npm release", () => {
         manifest,
       ),
     ).toThrow("Non-registry dependency");
-    expect(() =>
-      validateIdentity(pkg, { ...manifest, id: "tasks" }),
-    ).toThrow("identity mismatch");
+    expect(() => validateIdentity(pkg, { ...manifest, id: "tasks" })).toThrow(
+      "identity mismatch",
+    );
   });
 
   it("publishes only a new version and refuses to replace different bytes", () => {
@@ -100,7 +103,9 @@ describe("Contacts npm release", () => {
       GITHUB_EVENT_NAME: "push",
     };
     const statement = provenanceStatement(candidate, env);
-    expect(statement.predicate.buildDefinition.externalParameters.workflow).toEqual({
+    expect(
+      statement.predicate.buildDefinition.externalParameters.workflow,
+    ).toEqual({
       repository: "https://github.com/lapismd/lapis-plugin-contacts",
       ref: "refs/heads/main",
       path: ".github/workflows/ci.yml",
@@ -121,7 +126,9 @@ describe("Contacts npm release", () => {
     const metadata = {
       dist: {
         integrity: integrity(bytes),
-        attestations: { provenance: { predicateType: "https://slsa.dev/provenance/v1" } },
+        attestations: {
+          provenance: { predicateType: "https://slsa.dev/provenance/v1" },
+        },
       },
     };
     expect(verifyPublishedArtifact(metadata, bytes).integrity).toBe(
@@ -138,8 +145,25 @@ describe("Contacts npm release", () => {
       "utf8",
     );
     expect(workflow).toContain("run: pnpm release:prepare");
-    expect(workflow.match(/name: contacts-npm-\$\{\{ github\.sha \}\}/g)).toHaveLength(2);
+    expect(
+      workflow.match(/name: contacts-npm-\$\{\{ github\.sha \}\}/g),
+    ).toHaveLength(2);
     expect(workflow).toContain("environment: npm-production");
     expect(workflow).toContain("id-token: write");
+  });
+
+  it("notifies dependency consumers only after a successful publish", () => {
+    const workflow = readFileSync(
+      new URL("../.github/workflows/ci.yml", import.meta.url),
+      "utf8",
+    );
+    const job = workflow.slice(workflow.indexOf("  notify-dependencies:"));
+    expect(job).toContain("needs: [publish]");
+    expect(job).toContain("always() && needs.publish.result == 'success'");
+    expect(job).toMatch(
+      /uses: lapismd\/dependency-automation\/\.github\/workflows\/notify\.yml@[0-9a-f]{40}/,
+    );
+    expect(job).toContain("source-sha: ${{ github.sha }}");
+    expect(job).not.toContain("id-token");
   });
 });
