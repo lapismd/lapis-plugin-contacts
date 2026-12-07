@@ -1,7 +1,9 @@
 # Pinned distribution tooling
 
-`lapis-plugins/` holds unmodified Apache-2.0 files from the first-party plugin
-archive tooling: the registry image compositor and its licence. `provenance.json`
-records the source commit and SHA-256 of each file, copied from the snapshot the
-Tasks plugin pins. Update them in their upstream owner first, then refresh this
-copy and run `pnpm registry:media:check`. Do not patch the snapshot.
+`lapis-plugins/` is an unmodified Apache-2.0 snapshot of the first-party archive
+builder, verifier, published-asset verifier and registry image compositor.
+`provenance.json` records the source commit and SHA-256 of every file. Both
+standalone plugins use the same snapshot; no sibling checkout is needed.
+Update these files in their upstream owner first, then refresh this snapshot
+and run the archive, sender and media acceptance gates. Do not patch the snapshot.
+This preserves the established static Ed25519 registry protocol.

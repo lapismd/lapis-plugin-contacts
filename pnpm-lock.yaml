@@ -107,6 +107,9 @@ importers:
       es-module-lexer:
         specifier: ^3.0.5
         version: 3.0.5
+      fflate:
+        specifier: ^0.8.3
+        version: 0.8.3
       playwright:
         specifier: 1.62.1
         version: 1.62.1
