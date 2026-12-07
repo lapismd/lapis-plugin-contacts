@@ -1,16 +1,19 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   integrity,
   packageName,
   provenanceStatement,
   publicationDecision,
+  registryWaitAttempts,
+  registryWaitIntervalMs,
   repositoryId,
   repositoryOwnerId,
   validateCandidate,
   validateExistingRelease,
   validateIdentity,
   verifyPublishedArtifact,
+  waitForRegistry,
 } from "./release.mjs";
 
 const pkg = JSON.parse(
@@ -165,5 +168,64 @@ describe("Contacts npm release", () => {
     );
     expect(job).toContain("source-sha: ${{ github.sha }}");
     expect(job).not.toContain("id-token");
+  });
+
+  it("pins notify to one dependency-automation commit that allowlists Contacts", () => {
+    const workflow = readFileSync(
+      new URL("../.github/workflows/ci.yml", import.meta.url),
+      "utf8",
+    );
+    const job = workflow.slice(workflow.indexOf("  notify-dependencies:"));
+    const uses = job.match(/notify\.yml@([0-9a-f]{40})/)?.[1];
+    const ref = job.match(/automation-ref: ([0-9a-f]{40})/)?.[1];
+    expect(uses).toBeDefined();
+    expect(ref).toBe(uses);
+    // Commits before 70235e2 ("Onboard Contacts to dependency automation")
+    // reject Contacts with "Invalid notification source". This pin failed
+    // the 0.1.1 and 0.1.2 release runs.
+    expect(uses).not.toBe("1dabde27f674f92262a962d27efa2b50f0b59d34");
+  });
+
+  describe("npm propagation wait", () => {
+    it("waits at least five minutes by default", () => {
+      expect(
+        (registryWaitAttempts - 1) * registryWaitIntervalMs,
+      ).toBeGreaterThanOrEqual(5 * 60_000);
+    });
+
+    it("returns metadata once npm serves the version, without republishing", async () => {
+      const metadata = { version: "0.1.0" };
+      const lookup = vi
+        .fn()
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce(null)
+        .mockResolvedValue(metadata);
+      const sleep = vi.fn().mockResolvedValue(undefined);
+      await expect(waitForRegistry(candidate, { lookup, sleep })).resolves.toBe(
+        metadata,
+      );
+      expect(lookup).toHaveBeenCalledTimes(3);
+      expect(sleep).toHaveBeenCalledTimes(2);
+      expect(sleep).toHaveBeenCalledWith(registryWaitIntervalMs);
+    });
+
+    it("fails when the version never becomes downloadable", async () => {
+      const lookup = vi.fn().mockResolvedValue(null);
+      const sleep = vi.fn().mockResolvedValue(undefined);
+      await expect(
+        waitForRegistry(candidate, { lookup, sleep }),
+      ).rejects.toThrow("not downloadable");
+      expect(lookup).toHaveBeenCalledTimes(registryWaitAttempts);
+      expect(sleep).toHaveBeenCalledTimes(registryWaitAttempts - 1);
+    });
+
+    it("rejects invalid wait settings", async () => {
+      await expect(waitForRegistry(candidate, { attempts: 0 })).rejects.toThrow(
+        "positive integer",
+      );
+      await expect(
+        waitForRegistry(candidate, { intervalMs: -1 }),
+      ).rejects.toThrow("non-negative");
+    });
   });
 });

@@ -362,9 +362,9 @@ Requirements 001–013 and 019–022 cover the standalone scaffold and in-memory
 ### Acceptance details
 
 - Pending changesets open a “chore: version Contacts package” pull request that updates the package, manifest, changelog, README and this version declaration; otherwise the workflow publishes.
-- The publish job runs only on `main` after every lane passes, never for pull requests, and uses the approval-gated `npm-production` environment with `id-token: write`; only after it succeeds, a separate read-only `notify-dependencies` job calls the pinned dependency-automation `notify.yml` without registry credentials.
+- The publish job runs only on `main` after every lane passes, never for pull requests, and uses the approval-gated `npm-production` environment with `id-token: write`; only after it succeeds, a separate read-only `notify-dependencies` job calls dependency-automation `notify.yml` without registry credentials, pinned in both `uses` and `automation-ref` to one commit whose repository allowlist includes Contacts.
 - The verify job uploads the tarball it packs, and the publish job releases that tarball with provenance bound to `ci.yml` on `main`, never replacing an existing version with different bytes.
-- The package installs into an empty consumer with its API peer through `pnpm smoke:packed`, and a clean consumer verifies the published version with signatures and publint.
+- The package installs into an empty consumer with its API peer through `pnpm smoke:packed`, and a clean consumer verifies the published version with signatures and publint after waiting at least five minutes for npm propagation, without republishing, before failing.
 
 ## LPC-REQ-034 — Plugin registry release
 

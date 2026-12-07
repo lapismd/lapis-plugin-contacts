@@ -157,9 +157,9 @@ jobs:
     if: always() && needs.publish.result == 'success'
     permissions:
       contents: read
-    uses: lapismd/dependency-automation/.github/workflows/notify.yml@1dabde27f674f92262a962d27efa2b50f0b59d34
+    uses: lapismd/dependency-automation/.github/workflows/notify.yml@d74838fb80d69d010711ab47bd5828a1cea9f0f5
     with:
-      automation-ref: 1dabde27f674f92262a962d27efa2b50f0b59d34
+      automation-ref: d74838fb80d69d010711ab47bd5828a1cea9f0f5
       source-sha: ${{ github.sha }}
     secrets:
       app-private-key: ${{ secrets.LAPIS_DEPENDENCY_APP_PRIVATE_KEY }}
