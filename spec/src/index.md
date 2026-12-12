@@ -4,6 +4,13 @@ Requirements 001–013 and 019–022 cover the standalone scaffold and in-memory
 
 ## LPC-REQ-001 — Standalone preview
 
+Dependency version-only changes and recognized lockfile refreshes MAY omit
+canonical specification edits for every author. The validator MUST inspect
+content against every parent; new or removed dependencies, scripts, package
+contracts and implementation changes retain their mapped specification gates.
+Manifests and lockfiles own current dependency versions. Functional checks and
+release qualification remain required.
+
 **Requirement.** The package MUST expose an inert first-party Contacts plugin while the frontend awaits review.
 
 ### Acceptance details
